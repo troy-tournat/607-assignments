@@ -3,7 +3,7 @@ title: "DS Class 607, Assignment 1"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
 format: html
-editor: visual
+code-overflow: wrap
 ---
 
 ## Introduction
@@ -20,9 +20,11 @@ They publicly monitor infectious diseases across the USA through local wastewate
 
 Citations:
 
--   A. B. Boehm, M. K. Wolfe, A. L. Bidwell, A. Zulli, B. J. White, B. Shelden, D. Duong. Pathogen nucleic acids data in wastewater solids from 147 treatment plants in the United States: 2024-2025. Data in Brief, 2026. [Link to paper](https://www.sciencedirect.com/science/article/pii/S2352340926000569).
+- A. B. Boehm, M. K. Wolfe, A. L. Bidwell, A. Zulli, B. J. White, B. Shelden, D. Duong. Pathogen nucleic acids data in wastewater solids from 147 treatment plants in the United States: 2024-2025. Data in Brief, 2026. [Link to paper](https://www.sciencedirect.com/science/article/pii/S2352340926000569).
 
--   *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
+- *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
+
+- Claude for formatting and problem solving uploading to github in this [chat](https://claude.ai/chat/00c0b2bc-d423-4450-9731-318ec69c2dc3)
 
 ## Analysis
 

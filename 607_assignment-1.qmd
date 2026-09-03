@@ -1,43 +1,99 @@
 ---
-title: "607_assignment-1"
+title: "DS Class 607, Assignment 1"
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
 format: html
 editor: visual
 ---
 
 ## Introduction
 
-\<\<2-3 sentences describing your chosen article, with a link\>\>
+<!-- 2-3 sentences describing your chosen article, with a link -->
 
-This dataset is from [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization based at Stanford and in partnership with Emory University, who publicly monitors infectious diseases across the USA through local wastewater systems. \< one more sentence, why important\>
+This dataset is from [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization part of the WastewaterSCAN / SCAN project, a partnership between Stanford University, Emory University, and Verily funded philanthropically through a gift to Stanford University.
 
-Data source:
+They publicly monitor infectious diseases across the USA through local wastewater systems. As an epidemiologist, this information is important to our work monitoring the spread of diseases. Since the new respiratory season has officially started August 1st and there has been an increase in COVID in California according to the [CDC](https://www.cdc.gov/wastewater/respiratory-viruses/national.html?cove-tab=1).
 
-Citation:
+**Tackling the problem:** Plan is to load data into Rstudio, creating a subset, data cleaning
 
-**Tackling the problem:** Plan is to load data into Rstudio, creating a subset,
+**Anticipated data challenges:** Matching the correct data file format to read in correctly into R as well as cleaning date variables
 
-**Anticipated data challenges:** Ansdfsdf
+Citations:
+
+-   A. B. Boehm, M. K. Wolfe, A. L. Bidwell, A. Zulli, B. J. White, B. Shelden, D. Duong. Pathogen nucleic acids data in wastewater solids from 147 treatment plants in the United States: 2024-2025. Data in Brief, 2026. [Link to paper](https://www.sciencedirect.com/science/article/pii/S2352340926000569).
+
+-   *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
 
 ## Analysis
 
-text block that includes what you might do to extend, verify, or update the work from the selected article.
+<!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
 
-#document work flow
+#Not shown: Location on computer where I am grabbing the data and creating a saved location
 
-```{r}
-1 + 1
+```{r, include=FALSE, warning=FALSE, message=FALSE}
+
+#locations 
+csv_location <- "C:/Users/tournat/Downloads/"
+save_location <- "C:/Users/tournat/Desktop/CUNY/607/Assignments/"
+
 ```
 
-You can add options to executable code like this
+```{r, echo: true}
 
-```{r}
-#| echo: false
-2 * 2
+#Install packages needed 
+pacman::p_load(
+  # Package Install and Management
+  pacman,           # package install/load
+  janitor,          #clean up data names 
+  
+  # Project and File Management
+  readr,            # import data
+  # General Data Management
+  dplyr,            # data management
+  tidyr,            # data management
+  lubridate,        # work with dates
+  zoo,              # work with dates
+  tidyverse        # work with dates
+)
+
+#create date that changes when you download it 
+current_date <- format(Sys.Date()-1, "%Y%m%d")
+
+#Load data 
+ww_data <- read.csv(paste0(csv_location, "WWSCAN_categories_", current_date, ".csv"), header=TRUE, stringsAsFactors = FALSE)
+
+#looking at dataframe 
+ls(ww_data)
+
+#cleaning names slightly 
+ww_data_clean <- ww_data %>% clean_names
+head(ww_data_clean)
+
+#subset to West in California for respiratory disease (Influenza, RSV, SARS-CoV-2, Human Metapneumovirus, EVD68, Parainfluenza,Parvovirus) in the last year. Also renaming variables for dif diseases 
+ww_data_subset <- ww_data_clean %>%
+  select(state, plant, site_name, last_sample_date, 
+         inf_a_h1_category, inf_a_h3_v2_category, inf_a_h5_category, influenza_a_category, influenza_b_category, 
+         rsv_category, n_gene_category, hmpv_4_category, evd68_category, hpiv_category, parvo_b19_category)%>% 
+  filter(state == "California", last_sample_date > 2025)%>% 
+  rename(
+      flu_a_h1 = inf_a_h1_category, 
+      flu_a_h3 = inf_a_h3_v2_category, 
+      flu_a_h5 = inf_a_h5_category, 
+      flu_a = influenza_a_category, 
+      flu_b = influenza_b_category, 
+      rsv = rsv_category, 
+      sars_cov_2 = n_gene_category, 
+      human_metapneumovirus = hmpv_4_category, 
+      evd68 = evd68_category, 
+      parainfluenz = hpiv_category, 
+      parovirus = parvo_b19_category
+  )
+
+head(ww_data_subset)
 ```
-
-The `echo: false` option disables the printing of code (only output is displayed).
 
 ## Conclusion
 
-Findings and recommendations; ideas to extend, verify, or update the\
-work
+<!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+Now that the data is ingested and cleaned, it would be interesting to compare this data source with the CDC's wastewater data. Also it would be interesting to visualize the information through data table summaries and graphs over time.

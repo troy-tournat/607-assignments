@@ -2,7 +2,7 @@
 title: "DS Class 607, Assignment 1"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
-format: html
+format: pdf
 code-overflow: wrap
 ---
 
@@ -40,7 +40,8 @@ save_location <- "C:/Users/tournat/Desktop/CUNY/607/Assignments/"
 
 ```
 
-```{r, echo: true}
+```{r echo: true, paged-print: true}
+
 
 #Install packages needed 
 pacman::p_load(
@@ -62,7 +63,8 @@ pacman::p_load(
 current_date <- format(Sys.Date()-1, "%Y%m%d")
 
 #Load data 
-ww_data <- read.csv(paste0(csv_location, "WWSCAN_categories_", current_date, ".csv"), header=TRUE, stringsAsFactors = FALSE)
+ww_data <- read.csv(paste0(csv_location, "WWSCAN_categories_", 
+  current_date, ".csv"), header=TRUE, stringsAsFactors = FALSE)
 
 #looking at dataframe 
 ls(ww_data)
@@ -71,12 +73,20 @@ ls(ww_data)
 ww_data_clean <- ww_data %>% clean_names
 head(ww_data_clean)
 
-#subset to West in California for respiratory disease (Influenza, RSV, SARS-CoV-2, Human Metapneumovirus, EVD68, Parainfluenza,Parvovirus) in the last year. Also renaming variables for dif diseases 
+#subset to West in California for respiratory disease 
+#(Influenza, RSV, SARS-CoV-2, Human Metapneumovirus,
+#EVD68, Parainfluenza,Parvovirus) in the last year. 
+#Also renaming variables for dif diseases 
 ww_data_subset <- ww_data_clean %>%
   select(state, plant, site_name, last_sample_date, 
-         inf_a_h1_category, inf_a_h3_v2_category, inf_a_h5_category, influenza_a_category, influenza_b_category, 
-         rsv_category, n_gene_category, hmpv_4_category, evd68_category, hpiv_category, parvo_b19_category)%>% 
-  filter(state == "California", last_sample_date > 2025)%>% 
+         inf_a_h1_category, inf_a_h3_v2_category, 
+         inf_a_h5_category, influenza_a_category, 
+         influenza_b_category, rsv_category, 
+         n_gene_category, hmpv_4_category, 
+         evd68_category, hpiv_category, 
+         parvo_b19_category)%>% 
+  filter(state == "California", 
+         last_sample_date > 2025)%>% 
   rename(
       flu_a_h1 = inf_a_h1_category, 
       flu_a_h3 = inf_a_h3_v2_category, 

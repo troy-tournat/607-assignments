@@ -1,0 +1,43 @@
+---
+title: "607_assignment-1"
+format: html
+editor: visual
+---
+
+## Introduction
+
+\<\<2-3 sentences describing your chosen article, with a link\>\>
+
+This dataset is from [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization based at Stanford and in partnership with Emory University, who publicly monitors infectious diseases across the USA through local wastewater systems. \< one more sentence, why important\>
+
+Data source:
+
+Citation:
+
+**Tackling the problem:** Plan is to load data into Rstudio, creating a subset,
+
+**Anticipated data challenges:** Ansdfsdf
+
+## Analysis
+
+text block that includes what you might do to extend, verify, or update the work from the selected article.
+
+#document work flow
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
+
+## Conclusion
+
+Findings and recommendations; ideas to extend, verify, or update the\
+work

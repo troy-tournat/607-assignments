@@ -2,7 +2,7 @@
 title: "Class 607, Assignment 1"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
-format: html
+format: pdf
 ---
 
 ## Introduction
@@ -23,7 +23,7 @@ Citations:
 
 - *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
 
-- Claude for formatting and problem solving uploading to github in this [chat](https://claude.ai/chat/00c0b2bc-d423-4450-9731-318ec69c2dc3)
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. [Link to chat.](https://claude.ai/chat/00c0b2bc-d423-4450-9731-318ec69c2dc3)
 
 ## Analysis
 

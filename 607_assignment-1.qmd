@@ -1,9 +1,8 @@
 ---
-title: "DS Class 607, Assignment 1"
+title: "Class 607, Assignment 1"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
-format: pdf
-code-overflow: wrap
+format: html
 ---
 
 ## Introduction
@@ -35,12 +34,18 @@ Citations:
 ```{r, include=FALSE, warning=FALSE, message=FALSE}
 
 #locations 
-csv_location <- "C:/Users/tournat/Downloads/"
+#csv_location <- "C:/Users/tournat/Downloads/"
 save_location <- "C:/Users/tournat/Desktop/CUNY/607/Assignments/"
+
+#passkey for private repo
+passkey <- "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"
+
+#https://github.com/settings/tokens
+passkey_classic <- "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"
 
 ```
 
-```{r echo: true, paged-print: true}
+```{r echo: true, paged-print: true, warning=FALSE}
 
 
 #Install packages needed 
@@ -51,6 +56,7 @@ pacman::p_load(
   
   # Project and File Management
   readr,            # import data
+  httr,             #github passkey 
   # General Data Management
   dplyr,            # data management
   tidyr,            # data management
@@ -59,19 +65,33 @@ pacman::p_load(
   tidyverse        # work with dates
 )
 
-#create date that changes when you download it 
-current_date <- format(Sys.Date()-1, "%Y%m%d")
 
-#Load data 
-ww_data <- read.csv(paste0(csv_location, "WWSCAN_categories_", 
-  current_date, ".csv"), header=TRUE, stringsAsFactors = FALSE)
+#Load data
+#github 
+csv_location <- GET(
+   "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/WWSCAN_categories_20260902.csv?token=GHSAT0AAAAAAEHYW24NIASCUDUT2WJ6YTYK2U3LXCQ",
+  add_headers(Authorization = paste("token", passkey_classic))) 
+
+ww_data <- read_csv(
+  content(csv_location, "text"),
+  show_col_types = FALSE,
+  progress = FALSE )
+
+#desktop
+#create date that changes when you download it 
+#current_date <- format(Sys.Date()-1, "%Y%m%d")
+
+#ww_data <- read.csv(paste0(csv_location, "WWSCAN_categories_", 
+#  current_date, ".csv"), header=TRUE, stringsAsFactors = FALSE)
+
+##Review and clean data 
 
 #looking at dataframe 
 ls(ww_data)
 
 #cleaning names slightly 
 ww_data_clean <- ww_data %>% clean_names
-head(ww_data_clean)
+ls(ww_data_clean)
 
 #subset to West in California for respiratory disease 
 #(Influenza, RSV, SARS-CoV-2, Human Metapneumovirus,
@@ -107,5 +127,7 @@ head(ww_data_subset)
 ## Conclusion
 
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+The challenges I faced were getting used to using .qmd as well as github. My biggest challenge was ingesting the data from github using a private repo.
 
 Now that the data is ingested and cleaned, it would be interesting to compare this data source with the CDC's wastewater data. Also it would be interesting to visualize the information through data table summaries and graphs over time.

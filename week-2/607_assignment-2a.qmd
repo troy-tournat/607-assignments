@@ -1,0 +1,92 @@
+---
+title: "Class 607, Assignment 2a"
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format: html
+---
+
+## Introduction
+
+<!-- 2-3 sentences describing your chosen article, with a link -->
+
+This dataset was created in Visual Studio Code using PostgreSQL extension. This dataset was created by asking family members to rate 1 (low) - 5 (high) popular movies from 2025-26.
+
+**Tackling the problem:** Plan is to install PostgreSQL and connect it to Visual Studio Code and Rstudio.
+
+**Anticipated data challenges:** I am new to SQL so this will be a bit challenging and I'll need to utilize resources to get everything connected and working. I think my biggest hurdle will be correctly downloading PostgreSQL and using the Visual Studio Code environment.
+
+Citations:
+
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. [Link to chat.](https://claude.ai/share/a646fde1-bba9-47d3-89f0-4e201eceb3b4)
+
+## Analysis
+
+<!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
+
+#Not shown: Location on computer where I am grabbing the data and creating a saved location
+
+```{r, include=FALSE, warning=FALSE, message=FALSE}
+
+#locations 
+csv_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-2/"
+save_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-2/"
+
+#passkey for private repo
+passkey <- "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"
+
+#https://github.com/settings/tokens
+passkey_classic <- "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"
+
+```
+
+```{r echo: true, paged-print: true, warning=FALSE}
+
+
+#Install packages needed 
+pacman::p_load(
+  # Package Install and Management
+  pacman,           # package install/load
+  janitor,          #clean up data names 
+  
+  # Project and File Management
+  readr,            # import data
+  httr,             #github passkey 
+  # General Data Management
+  dplyr,            # data management
+  tidyr,            # data management
+  lubridate,        # work with dates
+  zoo,              # work with dates
+  tidyverse        # work with dates
+)
+
+
+#Load data
+#sql 
+#library("RPostgres", "DBI", "rstuioapi")
+
+#connect to database 
+#sql <- dbConnect(Postgres(), host = "localhost", port = 5432, dbname = "postgres", user = "postgres", password = rstudioapi::askForPassword("Database password"))
+
+#extract data created 
+#?RPostgres
+#movies <- dbGetQuery(sql, "SELECT * FROM movies;")
+
+#desktop
+movies <- read.csv(paste0(csv_location, "movies.csv"), header=TRUE, stringsAsFactors = FALSE)
+
+##Review and clean data 
+
+#looking at dataframe 
+ls(movies)
+
+#cleaning names slightly 
+clean <- movies %>% clean_names
+ls(clean)
+
+```
+
+## Conclusion
+
+<!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+My biggest challenges were getting SQL and connecting between PostGresSQL and R. With this dataset, I would like to play in SQL with the formatting and in R with grabbing the dataset.

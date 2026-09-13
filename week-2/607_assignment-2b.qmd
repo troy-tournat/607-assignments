@@ -2,7 +2,11 @@
 title: "Class 607, Assignment 2b"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
-format: html
+format:
+  html:
+    theme: cosmo
+    code-fold: false
+    toc: true
 ---
 
 ## Introduction
@@ -11,13 +15,13 @@ format: html
 
 This dataset is from Professor Catlin's public repository on GitHub called "data" located [here](https://github.com/acatlin/data/tree/master)
 
-**Tackling the problem:** My plan is to review some of the concepts such as null error rates and harmonic mean that tripped me up in the reading *Performance Metrics for Classification Problems in Machine Learning*. Then, I will ingest the dataset "penguin_predictions" and go through the calculation exercises. I will build the matrices manually.
+**Tackling the problem:** My plan is to review some of the concepts such as null error rates and harmonic mean that tripped me up in the reading *Performance Metrics for Classification Problems in Machine Learning*. Then, I will ingest the dataset "penguin_predictions" and go through the calculation exercises. Since I am familiar with confusion matrices (2x2 tables) I likely will use SAS knowledge to re create them in R.
 
-**Anticipated data challenges:** The biggest hurdle calculating these tasks in R rather than pen and paper. Second, is making sure the performance metrics are correctly done.
+**Anticipated data challenges:** The biggest hurdle may be calculating in R rather than manually. Second, is making sure the performance metrics are correctly done.
 
 Citations:
 
-- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. [Link to chat.](https://claude.ai/share/a646fde1-bba9-47d3-89f0-4e201eceb3b4)
+-   Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. [Link to chat.](https://claude.ai/share/a646fde1-bba9-47d3-89f0-4e201eceb3b4)
 
 ## Analysis
 
@@ -30,8 +34,8 @@ Citations:
 #working directory 
 
 #locations 
-csv_location <- "C:/Users/tournat/Downloads/"
-save_location <- "C:/Users/tournat/Desktop/CUNY/607/Assignments/607_assignment-2_files/"
+csv_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-2/"
+save_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-2/"
 
 #passkey for private repo
 passkey <- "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"
@@ -41,7 +45,7 @@ passkey_classic <- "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"
 
 ```
 
-```{r echo: true, paged-print: true, warning=FALSE}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
 
 #Install packages needed 
@@ -60,6 +64,7 @@ pacman::p_load(
   lubridate,        # work with dates
   zoo,              # work with dates
   tidyverse,        # work with dates
+  scales,           # ggplot 
   gmodels           # freq tables SAS 
 )
 
@@ -81,7 +86,7 @@ ls(clean)
 options(scipen = 100) # take out sci notation 
 clean$pred_female <- round(clean$pred_female, 2) #round 
 
-#sex = true gender
+#sex = actual
 #pred_female = model predicted probability that sex is female 
 #pred_class =  
   #1 = if the model probability is greater than .5
@@ -104,7 +109,7 @@ clean <- clean%>%
 
 A. Calculate the null error rate (majority-class error rate).
 
-```{r echo: true, paged-print: true, warning=FALSE}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
 #what is majority class (higher count of actual data) 
 majority <- table(clean$true_class_edit)
@@ -119,7 +124,7 @@ prop.table(majority)
 
 B. Create a plot showing the distribution of the actual class (sex).
 
-```{r echo: true, paged-print: true, warning=FALSE}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
 #sum up true counts (sex) and percents 
 clean_graph<- clean%>% 
@@ -130,7 +135,7 @@ clean_graph<- clean%>%
 
 ggplot(clean_graph, aes(x = sex, y = percent)) +
   geom_col(fill = "darkblue") +
-  scale_y_continuous(labels = scales::percent) +
+  scale_y_continuous(labels = percent) +   
   labs(
     title = "True Class Percent",
     x = "Class",
@@ -138,11 +143,6 @@ ggplot(clean_graph, aes(x = sex, y = percent)) +
   ) +
   theme_minimal()
 
-
-#other 2x2 
-clean_long <- clean %>% rename(predicted = pred_class , true = sex )%>% select(true, predicted) %>% pivot_longer(cols = everything(), names_to = "type", values_to = "value") %>% mutate(value = factor(value))
-
-ggplot(clean_long, aes(x = value, fill = type)) + geom_bar(position = "dodge") + labs( title = "True vs Predicted Class Counts", x = "Category", y = "Count", fill = "Variable" ) + theme_minimal()
 ```
 
 C. Explain why knowing the null error rate is important when evaluating models.
@@ -151,7 +151,11 @@ It's important to understand the proportion of the actual distribution of positi
 
 **Task #2: Confusion Matrices at Multiple Thresholds**
 
-```{r echo: true, paged-print: true, warning=FALSE}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+##################
+# Importants note:
+##In order for the confusion matrix to work with out flipping the table, I needed to change the formatting, so now:  1 = TRUE 2 = FALSE 
+##################
 
 
 #adding in thresholds 
@@ -171,15 +175,14 @@ clean <- clean%>%
 
 #confusion matrix 
 #looking at it in SAS style library(gmodels)
-#In order for it to work with out messing up the formatting 1 = TRUE 2 = FALSE 
 
 #20% threshold 
 CrossTable(clean$pred_class_20edit, clean$true_class_edit, expected = FALSE, prop.r = FALSE, prop.c = FALSE, prop.t = FALSE)
 
 #True Positives: 37
 #False Positives: 6
-#True Negatives: 2 
-#False Negatives: 48
+#True Negatives: 48 
+#False Negatives: 2
 
 #50% threshold 
 CrossTable(clean$pred_class_50edit, clean$true_class_edit, expected = FALSE, prop.r = FALSE, prop.c = FALSE, prop.t = FALSE)
@@ -201,7 +204,7 @@ CrossTable(clean$pred_class_80edit, clean$true_class_edit, expected = FALSE, pro
 
 **Task #3: Performance Metrics**
 
-```{r echo: true, paged-print: true, warning=FALSE}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
 ##Accuracy##
 #meaning: Overall % correctly classified
@@ -301,21 +304,14 @@ CrossTable(clean$pred_class_80edit, clean$true_class_edit, expected = FALSE, pro
 
 ```
 
-**Task #4: Threshold Use Cases*
+**Task #4: Threshold Use Cases**
 
-A .2 threshold would be preferable when 
+A .2 threshold would be preferable when we want to maximize the predicted positives regardless of they are actually positive. An example of this is 911 call screenings. Regardless of whether there is actually an emergency, it's important that filtered like it is one.
 
-A .8 threshold would be preferable when 
-
-
-
+A .8 threshold would be preferable when we want to minimize false positives. An example of this could be making sure a donor's blood type matches with a patient's blood type. We would want to make sure there are no patients receiving the wrong blood match.
 
 ## Conclusion
 
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
 
-The challenges I faced were getting used to using .qmd as well as github. My biggest challenge was ingesting the data from github using a private repo.
-
-Now that the data is ingested and cleaned, it would be interesting to compare this data source with the CDC's wastewater data. Also it would be interesting to visualize the information through data table summaries and graphs over time.
-
-
+I did a mixture of manual calculations, and I would like to understand how to code these calculations better. It would be interesting to use modeling techniques to play out which thresholds work better.

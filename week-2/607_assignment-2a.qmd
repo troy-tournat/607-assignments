@@ -2,18 +2,22 @@
 title: "Class 607, Assignment 2a"
 author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
-format: html
+format:
+  html:
+    theme: cosmo
+    code-fold: false
+    toc: true
 ---
 
 ## Introduction
 
 <!-- 2-3 sentences describing your chosen article, with a link -->
 
-This dataset was created in Visual Studio Code using PostgreSQL extension. This dataset was created by asking family members to rate 1 (low) - 5 (high) popular movies from 2025-26.
+This dataset was created in Visual Studio Code using PostgreSQL extension and was created by asking family members and friends to rate 1 (low) - 5 (high) popular movies from 2025-26. If individual asked had not seen the movie, "99" was entered.
 
-**Tackling the problem:** Plan is to install PostgreSQL and connect it to Visual Studio Code and Rstudio.
+**Tackling the problem:** The plan is to install PostgreSQL and connect it to Visual Studio Code and Rstudio.
 
-**Anticipated data challenges:** I am new to SQL so this will be a bit challenging and I'll need to utilize resources to get everything connected and working. I think my biggest hurdle will be correctly downloading PostgreSQL and using the Visual Studio Code environment.
+**Anticipated data challenges:** I am new to SQL so this will be a bit challenging. I'll need to utilize resources to get everything connected and working. I think my biggest hurdle will be correctly downloading PostgreSQL and using the Visual Studio Code environment.
 
 Citations:
 
@@ -82,6 +86,7 @@ ls(movies)
 #cleaning names slightly 
 clean <- movies %>% clean_names
 ls(clean)
+head(clean)
 
 ```
 
@@ -89,4 +94,4 @@ ls(clean)
 
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
 
-My biggest challenges were getting SQL and connecting between PostGresSQL and R. With this dataset, I would like to play in SQL with the formatting and in R with grabbing the dataset.
+My biggest challenge was indeed downloading SQL correctly as well as properly connecting PostGresSQL and R. Creating the SQL table was not too difficult. If I use this dataset again I would like to play more with extracting the table directly from SQL to R as well as with the formatting and additional table creation in SQL.

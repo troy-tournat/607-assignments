@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Troy Tournat">
-<meta name="dcterms.date" content="2026-09-10">
+<meta name="dcterms.date" content="2026-09-13">
 
 <title>Class 607, Assignment 2a</title>
 <style>
@@ -73,15 +73,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="607_assignment-2a_files/libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="607_assignment-2a_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="607_assignment-2a_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="607_assignment-2a_files/libs/bootstrap/bootstrap-efbb37e9afcc02144ebbc7afd12a776f.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="607_assignment-2a_files/libs/bootstrap/bootstrap-67270d1595a62d14f123c043d4fb2f18.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
 
 </head>
 
-<body class="fullcontent quarto-light">
+<body class="quarto-light">
 
 <div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
-
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#analysis" id="toc-analysis" class="nav-link" data-scroll-target="#analysis">Analysis</a></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
+  </ul>
+</nav>
+</div>
 <main class="content" id="quarto-document-content">
 
 <header id="title-block-header" class="quarto-title-block default">
@@ -103,7 +113,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 10, 2026</p>
+      <p class="date">September 13, 2026</p>
     </div>
   </div>
   
@@ -118,9 +128,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="introduction" class="level2">
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
 <!-- 2-3 sentences describing your chosen article, with a link -->
-<p>This dataset was created in Visual Studio Code using PostgreSQL extension. This dataset was created by asking family members to rate 1 (low) - 5 (high) popular movies from 2025-26.</p>
-<p><strong>Tackling the problem:</strong> Plan is to install PostgreSQL and connect it to Visual Studio Code and Rstudio.</p>
-<p><strong>Anticipated data challenges:</strong> I am new to SQL so this will be a bit challenging and I’ll need to utilize resources to get everything connected and working. I think my biggest hurdle will be correctly downloading PostgreSQL and using the Visual Studio Code environment.</p>
+<p>This dataset was created in Visual Studio Code using PostgreSQL extension and was created by asking family members and friends to rate 1 (low) - 5 (high) popular movies from 2025-26. If individual asked had not seen the movie, “99” was entered.</p>
+<p><strong>Tackling the problem:</strong> The plan is to install PostgreSQL and connect it to Visual Studio Code and Rstudio.</p>
+<p><strong>Anticipated data challenges:</strong> I am new to SQL so this will be a bit challenging. I’ll need to utilize resources to get everything connected and working. I think my biggest hurdle will be correctly downloading PostgreSQL and using the Visual Studio Code environment.</p>
 <p>Citations:</p>
 <ul>
 <li>Anthropic. (2025). Claude Opus 4.5 [Large language model]. (https://claude.ai/) Accessed January 8, 2026. <a href="https://claude.ai/share/a646fde1-bba9-47d3-89f0-4e201eceb3b4">Link to chat.</a></li>
@@ -182,12 +192,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  [9] "movie_4"        "movie_4_rating" "movie_5"        "movie_5_rating"
 [13] "movie_6"        "movie_6_rating"</code></pre>
 </div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(clean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  id first_name            movie_1 movie_1_rating           movie_2
+1  1     Jordan KPop Demon Hunters              4 Project Hail Mary
+2  2    Kathryn KPop Demon Hunters              3 Project Hail Mary
+3  3      Chris KPop Demon Hunters             99 Project Hail Mary
+4  4       Mike KPop Demon Hunters             99 Project Hail Mary
+5  5    Jenelle KPop Demon Hunters              5 Project Hail Mary
+  movie_2_rating        movie_3 movie_3_rating movie_4 movie_4_rating
+1             99 Disclosure Day             99 Michael             99
+2              5 Disclosure Day             99 Michael              4
+3              4 Disclosure Day             99 Michael              3
+4              5 Disclosure Day              2 Michael              3
+5              4 Disclosure Day             99 Michael             99
+      movie_5 movie_5_rating                   movie_6 movie_6_rating
+1 The Odyssey              5 Spider-Man: Brand New Day              4
+2 The Odyssey              5 Spider-Man: Brand New Day              5
+3 The Odyssey              4 Spider-Man: Brand New Day              3
+4 The Odyssey              4 Spider-Man: Brand New Day              4
+5 The Odyssey              3 Spider-Man: Brand New Day              5</code></pre>
+</div>
 </div>
 </section>
 <section id="conclusion" class="level2">
 <h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
-<p>My biggest challenges were getting SQL and connecting between PostGresSQL and R. With this dataset, I would like to play in SQL with the formatting and in R with grabbing the dataset.</p>
+<p>My biggest challenge was indeed downloading SQL correctly as well as properly connecting PostGresSQL and R. Creating the SQL table was not too difficult. If I use this dataset again I would like to play more with extracting the table directly from SQL to R as well as with the formatting and additional table creation in SQL.</p>
 </section>
 
 </main>

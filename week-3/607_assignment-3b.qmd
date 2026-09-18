@@ -4,29 +4,32 @@ author: "Troy Tournat"
 date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
 format:
   html:
-    output-file: week3_character_strings_page.html
-    toc: true
+    theme: cosmo
+    df-print: paged
     code-fold: true
-  
+    toc: true
+    embed-resources: true
+editor_options: 
+  chunk_output_type: inline
 ---
 
 Window Functions
 
-Find (or ask an LLM to generate!) a dataset that includes time series for two or more separate items.  For example, you could use end of day stock or cryptocurrency prices since Jan 1, 2022 for several instruments.
-Use window functions (in SQL or dplyr) to calculate the year-to-date average and the six-day moving averages for each item.
+Find (or ask an LLM to generate!) a dataset that includes time series for two or more separate items. For example, you could use end of day stock or cryptocurrency prices since Jan 1, 2022 for several instruments. Use window functions (in SQL or dplyr) to calculate the year-to-date average and the six-day moving averages for each item.
 
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------
+
 ## Introduction
 
 <!-- 2-3 sentences describing your chosen article, with a link -->
 
-This dataset is real categories but fake sample data (due to privacy) from  [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization part of the WastewaterSCAN / SCAN project, a partnership between Stanford University, Emory University, and Verily funded philanthropically through a gift to Stanford University.
+This dataset is real dates and categories but fake sample data (due to privacy) from [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization part of the WastewaterSCAN / SCAN project, a partnership between Stanford University, Emory University, and Verily funded philanthropically through a gift to Stanford University.
 
 They publicly monitor infectious diseases across the USA through local wastewater systems. As an epidemiologist, this information is important to our work monitoring the spread of diseases. Since the new respiratory season has officially started August 1st and there has been an increase in COVID in California according to the [CDC](https://www.cdc.gov/wastewater/respiratory-viruses/national.html?cove-tab=1).
 
-**Tackling the problem:** I will be continuing where I left off from assignment 1, and looking at last collection date and sar-cov-2 at Santa Cruz, California and Albany, New York. I will be using R rather than SQL because my data is already in R. 
+**Tackling the problem:** I will be continuing where I left off from assignment 1, and looking at last collection date and sar-cov-2 at Santa Cruz, California and Albany, New York. I will be using R rather than SQL because my data is already in R.
 
-**Anticipated data challenges:** I think I have two separate items, but I anticipate I will need to adjust. 
+**Anticipated data challenges:** I think I have two separate items, but I anticipate I will need to adjust.
 
 Citations:
 
@@ -34,7 +37,7 @@ Citations:
 
 - *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
 
--   Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. Link to chat [here](https://claude.ai/chat/4ea46047-8d45-4af9-8ece-93bf70e1487d).
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. Link to chat [here.](https://claude.ai/chat/9976fad7-db56-4ff9-a067-500a6ec14036)
 
 ## Analysis
 
@@ -59,7 +62,6 @@ passkey_classic <- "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"
 ```
 
 ```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
-
 #Install packages needed 
 pacman::p_load(
   # Package Install and Management
@@ -69,7 +71,11 @@ pacman::p_load(
   # Project and File Management
   readr,            # import data
   httr,             #github passkey 
-
+  usethis,          #r environment
+  RPostgres,        #SQL 
+  DBI,              #SQL 
+  rstuioapi,        #api
+  
   # General Data Management
   dplyr,            # data management
   tidyr,            # data management
@@ -77,56 +83,63 @@ pacman::p_load(
   zoo,              # work with dates
   tidyverse,        # work with dates
   scales,           # ggplot 
-  gmodels           # freq tables SAS 
+  gmodels,           # freq tables SAS 
+  slider           #rolling average
 )
 
 
-
-#desktop
-
+#import dataset
 ww_data <- read.csv(paste0(csv_location, "wastewater-cleaned.csv"), header=TRUE, stringsAsFactors = FALSE)
 
 
 ##Review and clean data 
-
-#looking at dataframe 
-ls(ww_data)
-
 #cleaning names slightly 
 ww_data <- ww_data %>% clean_names
 
-
-
+#change to date
 class(ww_data$sample_date)
-ww_data$sample_date <- as.Date(ww_data$sample_date, format = "%m/%d/%Y")
+ww_data$sample_date <- as.Date(ww_data$sample_date, format = "%Y-%m-%d")
 
+#subset to focus on 2026
 ww_data_sub <- ww_data%>% 
-  filter(sample_date > "2024-01-01" & sample_date < "2024-01-14") %>% 
-  select(sample_date, wastewater_treatment_plant, abbreviated_name, raw_concentration)
+  filter(sample_date > "2025-12-01") %>% 
+  select(sample_date, abbreviated_name, raw_concentration)
 
 
-#averages
-window_map_df <- ww_data_sub |>
-  group_by(wastewater_treatment_plant) |>
-  arrange(sample_date, .by_group = TRUE) |>
-  mutate(
+```
+
+calculate the year-to-date average and the six-day moving averages for each item
+
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+
+#ytd average 
+ww_data_ytd <- ww_data_sub %>% 
+  group_by(abbreviated_name) %>% 
+  arrange(sample_date, .by_group = TRUE)%>% 
+  filter(sample_date > "2025-12-31") %>% 
+  #trying with summarise to use each abbreviated name
+  summarise( 
     avg = mean(raw_concentration, na.rm = TRUE),
-    rank = min_rank(desc(raw_concentration)),
-    prior_level = lag(raw_concentration),
-    next_level= lead(raw_concentration),
-    cumulative_level = cumsum(raw_concentration)
-  ) |>
+    .groups = "drop"
+  )
+ww_data_ytd
+
+#6 day moving average 
+ww_data_rolling <- ww_data_sub %>% 
+  group_by(abbreviated_name) %>% 
+  arrange(sample_date, .by_group = TRUE)%>% #need to do in order for code to work
+  filter(sample_date > "2025-12-31") %>% 
+  mutate(
+#using slider recommendation because want 6 day window regardless of sample collection and can deal with NAs better
+     roll6 = slide_dbl(raw_concentration, mean, .before = 5, na.rm = TRUE)
+  ) %>%
   ungroup()
-
-window_map_df
-```
+    
 
 ```
-
-
 
 ## Conclusion
 
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
 
-I did a mixture of manual calculations, and I would like to understand how to code these calculations better. It would be interesting to use modeling techniques to play out which thresholds work better.
+I was having a hard time with the SQL to R code examples, I ended up taking a lot of time trying to calculate correctly. I would like to go back and do some double checks especially on the rolling average since usually samples are collected every week.

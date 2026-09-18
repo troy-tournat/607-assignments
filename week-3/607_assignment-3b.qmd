@@ -1,0 +1,132 @@
+---
+title: "Class 607, Assignment 3b"
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format:
+  html:
+    output-file: week3_character_strings_page.html
+    toc: true
+    code-fold: true
+  
+---
+
+Window Functions
+
+Find (or ask an LLM to generate!) a dataset that includes time series for two or more separate items.  For example, you could use end of day stock or cryptocurrency prices since Jan 1, 2022 for several instruments.
+Use window functions (in SQL or dplyr) to calculate the year-to-date average and the six-day moving averages for each item.
+
+----------------------------------------------------------------------------------------------------------
+## Introduction
+
+<!-- 2-3 sentences describing your chosen article, with a link -->
+
+This dataset is real categories but fake sample data (due to privacy) from  [WastewaterSCAN](https://data.wastewaterscan.org/?charts=CjIQACABSABaBk4gR2VuZXIKMjAyNi0wNy0yMnIKMjAyNi0wOS0wMooBBjBjM2Y1ZcABAQ%3D%3D&selectedChartId=0c3f5e&target=N%20Gene&selectedLocation=%7B%22label%22%3A%22National%22,%22level%22%3A%22national%22,%22value%22%3A%22national%22%7D), an organization part of the WastewaterSCAN / SCAN project, a partnership between Stanford University, Emory University, and Verily funded philanthropically through a gift to Stanford University.
+
+They publicly monitor infectious diseases across the USA through local wastewater systems. As an epidemiologist, this information is important to our work monitoring the spread of diseases. Since the new respiratory season has officially started August 1st and there has been an increase in COVID in California according to the [CDC](https://www.cdc.gov/wastewater/respiratory-viruses/national.html?cove-tab=1).
+
+**Tackling the problem:** I will be continuing where I left off from assignment 1, and looking at last collection date and sar-cov-2 at Santa Cruz, California and Albany, New York. I will be using R rather than SQL because my data is already in R. 
+
+**Anticipated data challenges:** I think I have two separate items, but I anticipate I will need to adjust. 
+
+Citations:
+
+- A. B. Boehm, M. K. Wolfe, A. L. Bidwell, A. Zulli, B. J. White, B. Shelden, D. Duong. Pathogen nucleic acids data in wastewater solids from 147 treatment plants in the United States: 2024-2025. Data in Brief, 2026. [Link to paper](https://www.sciencedirect.com/science/article/pii/S2352340926000569).
+
+- *About CDC’s wastewater monitoring program* (2026) *Centers for Disease Control and Prevention*. Available at: <https://www.cdc.gov/wastewater/about/index.html#cdc_survey_profile_how_surveys_are_conducted-data-sources> (Accessed: 03 September 2026).
+
+-   Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (https://claude.ai/) Accessed January 8, 2026. Link to chat [here](https://claude.ai/chat/4ea46047-8d45-4af9-8ece-93bf70e1487d).
+
+## Analysis
+
+<!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
+
+#Not shown: Location on computer where I am grabbing the data and creating a saved location
+
+```{r, include=FALSE, warning=FALSE, message=FALSE}
+
+#working directory 
+
+#locations 
+csv_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-3/"
+save_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-3/"
+
+#passkey for private repo
+passkey <- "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"
+
+#https://github.com/settings/tokens
+passkey_classic <- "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"
+
+```
+
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+
+#Install packages needed 
+pacman::p_load(
+  # Package Install and Management
+  pacman,           # package install/load
+  janitor,          #clean up data names 
+  
+  # Project and File Management
+  readr,            # import data
+  httr,             #github passkey 
+
+  # General Data Management
+  dplyr,            # data management
+  tidyr,            # data management
+  lubridate,        # work with dates
+  zoo,              # work with dates
+  tidyverse,        # work with dates
+  scales,           # ggplot 
+  gmodels           # freq tables SAS 
+)
+
+
+
+#desktop
+
+ww_data <- read.csv(paste0(csv_location, "wastewater-cleaned.csv"), header=TRUE, stringsAsFactors = FALSE)
+
+
+##Review and clean data 
+
+#looking at dataframe 
+ls(ww_data)
+
+#cleaning names slightly 
+ww_data <- ww_data %>% clean_names
+
+
+
+class(ww_data$sample_date)
+ww_data$sample_date <- as.Date(ww_data$sample_date, format = "%m/%d/%Y")
+
+ww_data_sub <- ww_data%>% 
+  filter(sample_date > "2024-01-01" & sample_date < "2024-01-14") %>% 
+  select(sample_date, wastewater_treatment_plant, abbreviated_name, raw_concentration)
+
+
+#averages
+window_map_df <- ww_data_sub |>
+  group_by(wastewater_treatment_plant) |>
+  arrange(sample_date, .by_group = TRUE) |>
+  mutate(
+    avg = mean(raw_concentration, na.rm = TRUE),
+    rank = min_rank(desc(raw_concentration)),
+    prior_level = lag(raw_concentration),
+    next_level= lead(raw_concentration),
+    cumulative_level = cumsum(raw_concentration)
+  ) |>
+  ungroup()
+
+window_map_df
+```
+
+```
+
+
+
+## Conclusion
+
+<!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+I did a mixture of manual calculations, and I would like to understand how to code these calculations better. It would be interesting to use modeling techniques to play out which thresholds work better.

@@ -1,0 +1,12 @@
+<html>
+<head>
+  <title>books</title>
+</head>
+<body>
+  <h1 id='first'>literary classics</h1>
+  <p>title, authors, genre, goodreads_rating </p>
+  <p>Frankenstein, Mary Shelley, gothic/sci fi, 3.92 </p>
+  <p>The Metamorphosis, Franz Kafka &amp Stanley Corngold (translator), existentialism, 3.91 </p>
+  <p>In Cold Blood, Truman Capote, true crime, 4.09 </p>
+
+</body>

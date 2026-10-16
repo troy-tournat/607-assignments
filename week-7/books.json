@@ -1,0 +1,25 @@
+{
+  "heading": {
+    "id": "first",
+    "text": "literary classics"
+  },
+  "books": [
+    {
+      "title": "Frankenstein", 
+      "authors": "Mary Shelley", 
+      "genre": "gothic/sci fi", 
+      "goodreads_rating": "3.92" 
+    },
+     {
+      "title": "The Metamorphosis", 
+      "authors": "Franz Kafka & Stanley Corngold (translator)", 
+      "genre": "existentialism", 
+      "goodreads_rating": "3.91" 
+    },
+       {
+      "title": "In Cold Blood", 
+      "authors": "Truman Capote", 
+      "genre": "true crime", 
+      "goodreads_rating": "4.09" 
+    }
+] }

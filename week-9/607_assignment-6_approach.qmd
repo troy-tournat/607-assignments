@@ -1,0 +1,50 @@
+---
+title: "Class 607, Assignment 6 (week 9)"
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format:
+  html:
+    theme: cosmo
+    df-print: paged
+    code-fold: true
+    toc: true
+    embed-resources: true
+editor_options: 
+  chunk_output_type: inline
+---
+
+The New York Times provides multiple public APIs via its developer portal (NYT Developer Network). To use any NYT API, you must first **create an account and obtain an API key**.
+
+1.  A single Quarto (.qmd) document that includes:
+
+    - The API you selected (endpoint + brief description)
+
+    - The request you made (parameters used)
+
+    - Code that returns a tidy data frame
+
+    - A short note describing any data-cleaning decisions (e.g., nested fields, missing values)
+
+------------------------------------------------------------------------
+
+## Introduction
+
+<!-- 2-3 sentences describing your chosen article, with a link -->
+
+I selected the most popular emailed articles on NYT's website for the past 30 days. My question was what type of article was the most popular in the past month?
+
+<https://developer.nytimes.com/my-apps/052a232d-43b6-40dc-8d43-648170ed043e>
+
+<https://developer.nytimes.com/docs/most-popular-product/1/routes/emailed/%7Bperiod%7D.json/get>
+
+**Tackling the problem:** First I'll need to review NYT's API instructions to use their public APIs. After authenticating the API Key and getting the HTTP request I'll create an r environment to store the key. Then I'll use the HTTP request and API key to make the request to the end point. I'll begin parsing the JSON response using the httr2 package and reference Prof Gomez's week9 slide deck. Then I'll bring everything into a dataframe with some cleaned variables.
+
+**Anticipated data challenges:** I anticipate I will run into the most issues successfully making the API request, and parsing the JSON file.
+
+Citations:
+
+## Analysis
+
+<!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
+
+#### 

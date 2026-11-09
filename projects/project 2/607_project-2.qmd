@@ -6,9 +6,13 @@ format:
   html:
     theme: cosmo
     df-print: paged
-    code-fold: true
+    code-fold: false
     toc: true
+    code-block-bg: true
+    code-block-border-left: "lightblue"
     embed-resources: true
+    fontsize: 1.05em
+    linestretch: 1.7
 editor_options: 
   chunk_output_type: inline
 ---
@@ -21,43 +25,45 @@ Instructions here: <https://brightspace.cuny.edu/d2l/le/content/1404182/viewCont
 
 <!-- 2-3 sentences describing your chosen article, with a link -->
 
-**Dataset 1:** For this discussion, I selected the Electric Consumption and Cost dataset from NYC Open Data. This dataset contains electrical energy information from New York City Housing Authority (NYCHA) buildings.
+**Data sources: All datasets originated from students in Discussion #5a.**
 
-Analysis request: compare electricity consumption between NYC boroughs and see how electricity use changes over time. I would also like to compare electricity consumption and cost.
+*Dataset 1 from student Patricio Romero:* "For this discussion, I selected the Electric Consumption and Cost dataset from NYC Open Data. This dataset contains electrical energy information from New York City Housing Authority (NYCHA) buildings.
+
+Analysis request: compare electricity consumption between NYC boroughs and see how electricity use changes over time.
 
 Data Source: NYC Open Data – Electric Consumption And Cost (2010–Sep 2025)
 
 Dataset Link: <https://data.cityofnewyork.us/Housing-Development/Electric-Consumption-And-Cost-2010-Sep-2025-/jr24-e7cr>
 
-**Dataset 2:** fictional dataset containing monthly patient visits for community health clinics during 2025
+*Dataset 2 from student Renee Watson:* "fictional dataset containing monthly patient visits for community health clinics during 2025
 
-Analysis request: I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics. 
+Analysis request: I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics."  
 
-**Dataset 3:** Fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
+*Dataset 3 from student Kingsley Kpoku:* "Fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
 
-Analysis request: The whole idea is to analyze and study the behavioral patterns of the averages prices across the months and Years and serve as a real estate analyst to advice potential customers on the most expensive areas in NewYork, what people can afford based on salary and when is the best time to move to a borough when the prices drop (based on historicals)
+Analysis request: The whole idea is to analyze and study the behavioral patterns of the averages prices across the months and Years and serve as a real estate analyst to advice potential customers on the most expensive areas in NewYork, what people can afford based on salary and when is the best time to move to a borough when the prices drop (based on historicals)"
+
+*\*Dataset 4 from student Noelle Messaoudi:* "As a single mom who works part-time and attends graduate school part-time, I often have to fit my workload and studying around my toddler’s sleep. This gave me the idea to create a fictional dataset based on my experience of trying to manage everything in one day.
+
+The dataset would record a child’s sleep over two weeks. It would be untidy because each day’s nap and bedtime would have separate columns, instead of having one row for each day.
+
+Analysis request: For Project 2, I could explore whether longer naps are associated with later bedtimes and how much the sleep schedule varies from day to day.I am curious about this because “I will study when he sleeps” sounds like a plan, until he decides otherwise."
+
+*\*adding one more since Dataset 1 wasn't a wide dataset. Since this data is an example, I used Claude to expand on it.*
 
 **Tackling the problem:** In all three datasets I'll need to extract the wide, messy data in different ways from online (dataset #1), the discussion body (dastaset #2), or downloaded (dataset #3). Then, I'll import them all in R and begin reshaping and I'll review the different analysis requests to determine what more is needed for preparation. Finally, I'll tackle the analysis questions with a summary table, visualization, and short narrative.
 
-**Anticipated data challenges:**
+**Anticipated data challenges:** Dataset1 seems like it will be the most challenging because I don't know anything about how to analyize energy consumption, and the timespan is 15 years, so it requires deduplicating and sifting through a lot of data. I also anticipate all the datacleaning across the three datasets to be challenging.
 
 Citations:
 
-- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed October 15, 2026. [Link to chat](https://claude.ai/share/d5c87c61-b4b8-4ee8-9f5f-6dd67f7855e0).
-- 
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed November 8, 2026. [Link to chat](https://claude.ai/share/73bc0831-c3a1-4dd2-829f-8d098e838e5c).
 
 ## Analysis
 
 <!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
 
-Not shown: Location on computer where I am grabbing the data and creating a saved location
-
-```{r}
-
-
-```
-
-### Load Packages
+Load Packages
 
 ```{r include=TRUE, warning=FALSE, message=FALSE}
 
@@ -84,37 +90,40 @@ pacman::p_load(
   scales,           # ggplot 
   gmodels,          # freq tables SAS 
   skimr, 
+  hms,              # recommended for dataset 4 
   patchwork        #data visualization, side by side 
 
 )
 
 ```
 
-### Load Data 
+### Load Data
 
-First, I am cleaning up the first dataset so it can be uploaded to github.
+First, I am deduplicating and dropping NAs to dataset1 so it can be uploaded to github.
 
-```{r echo=FALSE, paged.print=FALSE, warning=FALSE }
+```{r}
+#| eval: false
+
 
 #locations 
 #input_location <- "~/Downloads/"
-location_desktop <- "~/Desktop/"
+#location_desktop <- "~/Desktop/"
 
 
-dataset1 <- readr::read_csv(paste0(location_desktop, "dataset1.csv"), show_col_types = FALSE)
+#dataset1 <- readr::read_csv(paste0(location_desktop, "dataset1.csv"), show_col_types = FALSE)
 
 #look at date variable 
-skim(dataset1$`Revenue Month`)
+#skim(dataset1$`Revenue Month`)
 
 #prepare for creating a subset with unique bill ids and no na 
-dataset1_sub <- dataset1 %>%
-  clean_names() %>%
-  distinct(umis_bill_id, .keep_all = TRUE)%>% 
-  drop_na()
+#dataset1_sub <- dataset1 %>%
+#  clean_names() %>%
+#  distinct(umis_bill_id, .keep_all = TRUE)%>% 
+#  drop_na()
 
   
 #check date range 
-range(dataset1_sub$revenue_month)
+#range(dataset1_sub$revenue_month)
 
 #create subset file 
 #write_csv(dataset1_sub, file.path(location_desktop, paste0("dataset1_sub.csv")))
@@ -123,32 +132,40 @@ range(dataset1_sub$revenue_month)
 
 ```
 
-Next, load other data
+Next, load data saved as .csv in github and import into R
 
-```{r}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+
+
 
 location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
 
 
 #Dataset 1: 
-#dataset1 <- read_csv(paste0(location, "dataset1_sub.csv"), show_col_types = FALSE)
+dataset1 <- read_csv(paste0(location, "dataset1_sub.csv"), show_col_types = FALSE)
 #Dataset 2:
 dataset2 <- read_csv(paste0(location, "dataset2.csv"), show_col_types = FALSE)
 #Dataset 3:
 dataset3 <- read_csv(paste0(location, "dataset3.csv"), show_col_types = FALSE)
+#Dataset 4: 
+dataset4 <- read_csv(paste0(location, "dataset4.csv"), show_col_types = FALSE)
 
 
 ```
+
+\#
+
+\#
 
 ### Dataset 1
 
 #### Data cleaning
 
-```{r}
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+#| output: false
 
-
-#create additional variables that need
-dataset1_1sub <- dataset1_sub %>%
+#create additional variables that we need for the analysis. 
+dataset1_sub <- dataset1 %>%
   mutate(
     revenue_month = ym(revenue_month),
     building_id = paste(coalesce(as.character(tds_number), as.character(edp)),
@@ -158,14 +175,12 @@ dataset1_1sub <- dataset1_sub %>%
     
     
 
-#The pattern is that the original bill was estimated, and a later bill (higher ID) replaced it with corrected figures. This matches the dictionary’s note that estimated data is updated once the meter is actually read. The Courtlandt rebills are real reads (N). The BLD 05 rebills are still marked Y, so they’re revised estimates. In both cases the higher bill ID is the version to keep.
-
-#take care of invalid, nas, duplicates (see checks)
+#take care of invalid, NAs, duplicates (see checks)
 #Keep the highest bill ID per building, meter and revenue month
-dataset1_2sub <- dataset1_1sub%>% 
+dataset1_2sub <- dataset1_sub%>% 
   group_by(building_id, meter_number, revenue_month) %>%
   slice_max(umis_bill_id, n = 1, with_ties = FALSE) %>% 
-  #drop nas and 0 values 
+  #drop nas and any 0 values 
   drop_na(borough, revenue_month, consumption_kwh, number_days) %>%
   filter(consumption_kwh > 0, number_days > 0) %>%
   ungroup() 
@@ -182,7 +197,7 @@ dataset1_3sub <- dataset1_2sub |>
     mo_kwh_per_day = sum(consumption_per_day),
     .groups = "drop"
   ) %>% 
-  mutate (
+  mutate(
     kwh_per_bldg_per_day = mo_kwh_per_day / n_buildings, 
     # date and season
     rev_year   = year(revenue_month),
@@ -211,62 +226,58 @@ dup_check <- dataset1_2sub %>%
   filter(n() > 1) %>%
   arrange(building_id, meter_number, revenue_month)
 
-dup_check %>%
-  select(building_id, meter_number, revenue_month, umis_bill_id,
-         service_start_date, service_end_date, number_days, estimated,
-         consumption_kwh, other_charges) %>%
-  arrange(building_id, meter_number, revenue_month, umis_bill_id)
-
 ```
 
-#### Run analysis 
+#### Run analysis
 
 Compare electricity consumption between NYC boroughs and see how electricity use changes over time.
 
-table:
+##### **Table**:
 
 ```{r}
-annual <- dataset1_3sub %>%
-  filter(rev_year <= 2025, borough != "NON DEVELOPMENT FACILITY") %>%                # 2025 is a partial year (through Sep)
+annual_long <- dataset1_3sub %>%
+  # 2025 only has data up to Sept so exclude. Also exclude non development city as a borough 
+  filter(rev_year < 2025, borough != "NON DEVELOPMENT FACILITY") %>%               
   group_by(borough, rev_year) %>%
   summarize(avg_kwh = mean(kwh_per_bldg_per_day, na.rm = TRUE), .groups = "drop")
 
 
 #create table
-annual_wide <- annual %>%
+annual_wide <- annual_long %>%
   select(rev_year, borough, avg_kwh)%>% 
   pivot_wider(names_from = c(borough), values_from = avg_kwh)
 
 # display in quarto
 kable(annual_wide, 
       col.names = c("Year", "Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"),
-      caption = "Annual Average Daily Electricity Use (kWh) per Building, 2010 - 2025") 
+      caption = "Annual Average Daily Electricity Use (kWh) per Building, 2010 - 2024") 
 
 ```
 
-graph:
+##### **Graph**:
 
 ```{r}
 
-
-ggplot(annual, aes(rev_year, avg_kwh, color = borough)) +
+ggplot(annual_long, aes(rev_year, avg_kwh, color = borough)) +
   geom_line(linewidth = 0.9) + geom_point() +
   scale_y_continuous(labels = comma) +
-  labs(title = "Annual Average Daily Electricity Use per Building 2010 - 2025",
+  labs(title = "Annual Average Daily Electricity Use per Building 2010 - 2024",
        x = "Year", y = "kWh per building per day", color = "Borough") +
   theme_minimal()
 
 ```
 
-#### Summary 
+#### Summary
 
-Overall we see that yearly average energy consumption (KWh per building/day) is different by borough. Notably in Staten Island it has increased from under 1000 KWh in 2010 to almost 3000 in 2025. In Queens it has steedily decreased from approximately 2750 in 2010 to 1450 in 2025. in Brooklyn, KWh has stayed low until 2023 and then spiked up above 1000.
+Overall we see that yearly average energy consumption (KWh per building/day) is different by borough. Notably Queens has steadily decreased from approximately 2750 in 2010 to 1500 in 2024. in Brooklyn, energy consumption has stayed low until 2023 and then spiked up above 1000 in 2023.
+
+\#
+
+\#
 
 ### Dataset 2
 
-I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics. 
-
-#### Data cleaning 
+#### Data cleaning
 
 ```{r}
 
@@ -292,11 +303,15 @@ dataset2_long <- dataset2_sub %>%
 
 ```
 
-#### Run analysis 
+#### Run analysis
 
-Table:
+How do patient visit volume changes throughout the year? Compare these patterns across the five clinics.
+
+##### **Table**:
 
 ```{r}
+#| output: false
+
 
 #display work with  this 
 dataset2_long|> 
@@ -305,17 +320,23 @@ dataset2_long|>
 
 
 #create table
-dataset2_2long <- dataset2_long %>%
+dataset2_table <- dataset2_long %>%
   select(clinic, month, pct_total)%>% 
   pivot_wider(names_from = c(clinic), values_from = pct_total)
+
+```
+
+```{r}
+#| output: true
   
 # display in quarto
-kable(dataset2_2long, caption = "Monthly Percent of Patient Visit Volume, by Clinic") 
+kable(dataset2_table, 
+      caption = "Monthly Percent of Patient Visit Volume, by Clinic") 
 
 
 ```
 
-Graph:
+##### **Graph**:
 
 ```{r}
 
@@ -328,19 +349,21 @@ ggplot(dataset2_long, aes(month, pct_total, color = clinic, group = clinic)) +
 
 ```
 
-#### Summary 
+#### Summary
 
 At all clinics, patient visits saw an upward trend from 7% to 10% by the end of the year, with a slight dip in February. Harbor Community Health Center saw the highest volume of patient visits from March to July then switched to the lowest visit percentage from September to December.
 
+\#
+
+\#
+
 ### Dataset 3
 
-fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
-
-Analysis request: The whole idea is to analyze and study the behavioral patterns of the averages prices across the months and Years and serve as a real estate analyst to advice potential customers on the most expensive areas in NewYork, what people can afford based on salary and when is the best time to move to a borough when the prices drop (based on historicals)
-
-#### Data cleaning 
+#### Data cleaning
 
 ```{r}
+#| output: false
+
 
 #clean headers 
 dataset3_sub <- dataset3 %>% clean_names()
@@ -365,10 +388,10 @@ second_part_wide$bronx <- as.numeric(second_part_wide$bronx)
 
 
 #put back together with first part 
-dataset3_1sub <- bind_rows(first_part, second_part_wide)
+dataset3_clean <- bind_rows(first_part, second_part_wide)
 
-#mutating 
-dataset3_2sub <- dataset3_1sub %>%
+#edit and add variables  
+dataset3_clean <- dataset3_clean %>%
   mutate( 
     month = factor(str_to_title(str_sub(month, 1, 3)), levels = month.abb), 
     date = make_date(year, month, 1), 
@@ -377,7 +400,7 @@ dataset3_2sub <- dataset3_1sub %>%
   select(-c(month, date))
 
 #pivot longer 
-dataset3_3sub <- dataset3_2sub %>%
+dataset3_long <- dataset3_clean %>%
   pivot_longer(
     cols = -c(date_label,year),
     names_to = "borough",
@@ -405,13 +428,15 @@ dataset3_3sub <- dataset3_2sub %>%
 
 ```
 
-#### Run analysis 
+#### Run analysis
 
-table:
+What are the average prices across the months and years in each NYC borough? Is there a best time to move to a borough when the prices drop?
+
+##### **Table**:
 
 ```{r}
 #create table
-dataset3_sum <- dataset3_3sub %>%
+dataset3_sum <- dataset3_long %>%
   summarise(
     avg_price = round(mean(price), 1), 
     #avg_mo_pct = round(mean(mo_pct_total),1), 
@@ -422,15 +447,17 @@ dataset3_sum <- dataset3_3sub %>%
     
 
 # display in quarto
-kable(dataset3_sum, caption = "Monthly Percent of Average Real Estate Prices, by Borough") 
+kable(dataset3_sum, 
+      col.names = c("Year", "Borough", "Avg Price"),
+      caption = "Yearly Average Real Estate Prices, by Borough") 
 ```
 
-graph:
+##### **Graph**:
 
 ```{r}
 
 
-ggplot(dataset3_3sub, aes(date_label, mo_pct_total, color = borough, group = borough)) +
+ggplot(dataset3_long, aes(date_label, mo_pct_total, color = borough, group = borough)) +
   geom_line(linewidth = 0.9) + geom_point() +
   scale_x_date(date_breaks = "3 months", date_label = "%Y-%m") +
   labs(title = "Monthly Percent of Average Real Estate Prices, by Borough",
@@ -438,6 +465,156 @@ ggplot(dataset3_3sub, aes(date_label, mo_pct_total, color = borough, group = bor
   theme_minimal()
 ```
 
-#### Summary 
+#### Summary
 
 The average prices across each NYC borough from 2024-25 stayed relatively the same across time, but there were differences by borough. The most expensive average price was manhattan, followed by brooklyn. The lowest average place was in the bronx.
+
+\#
+
+\#
+
+### Dataset 4
+
+#### Data cleaning
+
+```{r}
+
+#clean headers 
+dataset4_sub <- dataset4 %>% clean_names()
+
+#transform the dataset from wide to long to see all dates in one column 
+dataset4_long <- dataset4_sub %>%
+  pivot_longer(
+    cols = matches("^week_\\d+$"), 
+    names_to = "week",
+    names_transform = readr::parse_number,
+    values_to = "time", 
+    values_transform = as.character)%>% 
+  #day_measure combines both measures, separate 
+  separate(day_measure, into = c("day", "measure"), sep = " ", extra = "merge")%>%
+  pivot_wider(names_from = measure, 
+              values_from = time)%>% 
+  clean_names()
+
+
+
+#add and edit time variables, determine wake time and sleep time. Package recommendation was hms for time mutations
+dataset4_long <- dataset4_long %>%
+  mutate(
+    # "No nap" becomes NA
+    nap_start = na_if(nap_start, "No nap"),
+    nap_min   = as.numeric(nap_min),
+    nap_hrs = round(nap_min / 60, 2), 
+    day       = factor(day, levels = c("Monday", "Tuesday", "Wednesday", "Thursday",
+                                       "Friday", "Saturday", "Sunday")),
+    # actual time-of-day values (hms class, prints as 12:45:00 / 19:30:00)
+    nap_start_time = as_hms(parse_date_time(nap_start, "I:M p")),
+    bedtime_time   = as_hms(parse_date_time(bedtime,   "I:M p")),
+    # 24-hour text labels, e.g. "12:45" and "19:30"
+    nap_start_24 = format(parse_date_time(nap_start, "I:M p"), "%H:%M"),
+    bedtime_24   = format(parse_date_time(bedtime,   "I:M p"), "%H:%M"),
+    # nap end time = start + length (nap_min)
+    nap_end_time = as_hms(as.numeric(nap_start_time) + nap_min * 60), 
+    awake_after_nap_min = as.numeric(bedtime_time - nap_end_time) / 60,
+    awake_after_nap_hr  = round(awake_after_nap_min / 60, 2)
+  ) 
+
+
+
+```
+
+#### Run analysis
+
+Are longer naps are associated with later bedtimes/staying up longer?
+
+##### **Table**:
+
+```{r}
+
+dataset4_year_average <- dataset4_long %>%
+  group_by() %>%
+  summarize(
+    avg_nap_hrs = round(mean(nap_hrs, na.rm = TRUE), 2),
+    avg_awake_hrs = round(mean(awake_after_nap_hr, na.rm = TRUE), 2),
+    .groups = "drop"
+  )%>% 
+  select(avg_nap_hrs, avg_awake_hrs )
+dataset4_year_average
+
+#center around average year nap hrs and awake hours 
+
+
+#calculate averages 
+dataset4_average <- dataset4_long %>%
+  group_by(week) %>%
+  summarize(
+    avg_nap_hrs = round(mean(nap_hrs, na.rm = TRUE), 2),
+    avg_awake_hrs = round(mean(awake_after_nap_hr, na.rm = TRUE), 2),
+    .groups = "drop"
+  )%>% 
+  mutate(
+    nap_centered   = round((avg_nap_hrs   - 1.73) / sd(avg_nap_hrs),   2),
+    awake_centered = round((avg_awake_hrs - 4.82) / sd(avg_awake_hrs), 2)   
+  )%>%
+  select(week, avg_nap_hrs, avg_awake_hrs, nap_centered, awake_centered )
+
+
+kable(dataset4_average,
+      col.names = c("Week (in calendar year)", "Avg nap (hrs)", "Avg awake after nap (hrs)", "Avg nap centered", "Avg awake after nap centered"), 
+      caption = "Average nap length and awake time before bed, by week")
+
+```
+
+##### **Graph**:
+
+```{r}
+
+
+#not centered 
+
+dataset4_average %>%
+  ggplot(aes(week, avg_nap_hrs)) +
+  geom_line() + geom_point() +
+  labs(x = "Week", y = "Avg nap time (hrs)",
+       title = "Average Nap time, by week")
+
+
+dataset4_average %>%
+  ggplot(aes(week, avg_awake_hrs)) +
+  geom_line() + geom_point() +
+  labs(x = "Week", y = "Avg awake time after nap (hrs)",
+       title = "Awake time between nap and bedtime, by week")
+
+
+
+#centered 
+
+graph_combo <- dataset4_average %>%
+  pivot_longer(c(nap_centered, awake_centered),
+               names_to = "measure", values_to = "hours") %>%
+  mutate(measure = recode(measure,
+                          nap_centered   = "Nap time",
+                          awake_centered = "Awake time after nap"))
+
+
+graph_combo|> 
+  ggplot(aes(week, hours, color = measure)) +
+  geom_line(linewidth = 0.9) + geom_point() +
+  scale_x_continuous(breaks = seq(0, 52, 4)) +
+  labs(x = "Week", y = "Average hours", color = NULL,
+       title = "Average Nap Time and Awake Time After Nap, by Week") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+
+```
+
+#### **Summary**
+
+Over the year, the toddler napped an average of 1.72 hours per day and stayed awake for an average of 4.82 hours between the end of the nap and bedtime. To compare weeks, I standardized both measures as z-scores centered at 0 on these yearly averages, so values above or below 0 mean a week was above or below 1.72 or 4.82 hours.
+
+Over the course of the year, the two measures moved in opposite directions. Early in the year, weekly nap time was above the yearly average and awake time was below it. By the end of the year, nap time was below average and awake time was above it. From week to week, however, the relationship was not consistent. In some weeks, nap time and awake time were both above or both below average. Without a statistical test, it is hard to say whether the two are truly correlated.
+
+\#
+
+\#

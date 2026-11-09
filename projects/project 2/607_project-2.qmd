@@ -15,13 +15,6 @@ editor_options:
 
 Instructions here: <https://brightspace.cuny.edu/d2l/le/content/1404182/viewContent/41373795/View>
 
-1.  select 3 wide-format datasets from week 5 discussion 5a
-2.  prepare data
-    1.  commit raw dataset files to GitHub
-    2.  import and use tidyr and dplyr reshape to long format, normalize structure, rename variables, address missing/inconsistant values
-    3.  Do analysis that we did in 5a for each dataset and do: summary table, visualization, narrative
-3.  document/ repoducibility
-
 ------------------------------------------------------------------------
 
 ## Introduction
@@ -51,37 +44,20 @@ Analysis request: The whole idea is to analyze and study the behavioral patterns
 Citations:
 
 - Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed October 15, 2026. [Link to chat](https://claude.ai/share/d5c87c61-b4b8-4ee8-9f5f-6dd67f7855e0).
-- JSONLint. (2026). JSONLint - the JSON validator. JSONLint. Accessed Oct 15, 2026. <https://jsonlint.com/json-formatter>
-- How to test HTML online (free HTML tester tool). (2019). Static.App. Accessed Oct 15, 2026. <https://static.app/html-test>
-- Hadley Wickham, M. Ç.-R. (n.d.). 24  web scraping. 24  Web scraping – R for Data Science (2e).Accessed Oct 15, 2026. <https://r4ds.hadley.nz/webscraping.html>
+- 
 
 ## Analysis
 
 <!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
 
-#Not shown: Location on computer where I am grabbing the data and creating a saved location
+Not shown: Location on computer where I am grabbing the data and creating a saved location
 
-```{r, include=FALSE, warning=FALSE, message=FALSE}
-
-#working directory 
-
-#locations 
-csv_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-5/"
-save_location <- "C:/Users/tournat/OneDrive - County of Santa Cruz/Desktop/CUNY/607/Assignments/607_assignment-5/"
-
-#passkey for private repo
-passkey <- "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"
-
-#https://github.com/settings/tokens
-passkey_classic <- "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"
-
-#storing password for SQL 
-#usethis::edit_r_environ()
+```{r}
 
 
 ```
 
-### Packages
+### Load Packages
 
 ```{r include=TRUE, warning=FALSE, message=FALSE}
 
@@ -104,55 +80,364 @@ pacman::p_load(
   knitr,            #displaying data in quarto
   
   # General Data Management
-  dplyr,            # data management
-  tidyr,            # data management
-  skimr,            # data management 
-  lubridate,        # work with dates
-  zoo,              # work with dates
   tidyverse,        # work with dates
   scales,           # ggplot 
   gmodels,          # freq tables SAS 
+  skimr, 
   patchwork        #data visualization, side by side 
 
 )
 
 ```
 
-### loading the data, looking at properties
+### Load Data 
 
-```{r echo=TRUE, paged.print=TRUE, warning=FALSE }
+First, I am cleaning up the first dataset so it can be uploaded to github.
+
+```{r echo=FALSE, paged.print=FALSE, warning=FALSE }
 
 #locations 
 #input_location <- "~/Downloads/"
-location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
 location_desktop <- "~/Desktop/"
 
-#storing passwords 
-#usethis::edit_r_environ()
 
-
-
-#Tidyverse: import using readr 
 dataset1 <- readr::read_csv(paste0(location_desktop, "dataset1.csv"), show_col_types = FALSE)
 
 #look at date variable 
 skim(dataset1$`Revenue Month`)
 
-#prepare for creating a subset 
+#prepare for creating a subset with unique bill ids and no na 
 dataset1_sub <- dataset1 %>%
   clean_names() %>%
-  mutate(revenue_month = ym(revenue_month)) %>%  
-  filter(revenue_month >= ymd("2015-01-01")) %>%
-  select(borough, revenue_month, consumption_kwh, current_charges, number_days, tds_number, location, meter_number, estimated,
-         kwh_charges, development_name, funding_source) %>%
+  distinct(umis_bill_id, .keep_all = TRUE)%>% 
   drop_na()
 
+  
 #check date range 
 range(dataset1_sub$revenue_month)
 
 #create subset file 
-readr::write_csv(dataset1_sub, file.path(location, paste0("dataset1_sub.csv")))
+#write_csv(dataset1_sub, file.path(location_desktop, paste0("dataset1_sub.csv")))
 
 
 
 ```
+
+Next, load other data
+
+```{r}
+
+location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
+
+
+#Dataset 1: 
+#dataset1 <- read_csv(paste0(location, "dataset1_sub.csv"), show_col_types = FALSE)
+#Dataset 2:
+dataset2 <- read_csv(paste0(location, "dataset2.csv"), show_col_types = FALSE)
+#Dataset 3:
+dataset3 <- read_csv(paste0(location, "dataset3.csv"), show_col_types = FALSE)
+
+
+```
+
+### Dataset 1
+
+#### Data cleaning
+
+```{r}
+
+
+#create additional variables that need
+dataset1_1sub <- dataset1_sub %>%
+  mutate(
+    revenue_month = ym(revenue_month),
+    building_id = paste(coalesce(as.character(tds_number), as.character(edp)),
+                        location, sep = "-"),
+    # use per day, since bills cover different numbers of days
+    consumption_per_day = consumption_kwh / number_days)
+    
+    
+
+#The pattern is that the original bill was estimated, and a later bill (higher ID) replaced it with corrected figures. This matches the dictionary’s note that estimated data is updated once the meter is actually read. The Courtlandt rebills are real reads (N). The BLD 05 rebills are still marked Y, so they’re revised estimates. In both cases the higher bill ID is the version to keep.
+
+#take care of invalid, nas, duplicates (see checks)
+#Keep the highest bill ID per building, meter and revenue month
+dataset1_2sub <- dataset1_1sub%>% 
+  group_by(building_id, meter_number, revenue_month) %>%
+  slice_max(umis_bill_id, n = 1, with_ties = FALSE) %>% 
+  #drop nas and 0 values 
+  drop_na(borough, revenue_month, consumption_kwh, number_days) %>%
+  filter(consumption_kwh > 0, number_days > 0) %>%
+  ungroup() 
+
+
+
+#now create dataset and add variables 
+dataset1_3sub <- dataset1_2sub |>
+  #add number of buildings per borough and total consumption  
+  group_by(borough, revenue_month) %>%
+  summarize(
+    n_buildings    = n_distinct(building_id),
+    mo_total_kwh   = sum(consumption_kwh),
+    mo_kwh_per_day = sum(consumption_per_day),
+    .groups = "drop"
+  ) %>% 
+  mutate (
+    kwh_per_bldg_per_day = mo_kwh_per_day / n_buildings, 
+    # date and season
+    rev_year   = year(revenue_month),
+    rev_month  = month(revenue_month),
+    rev_season = case_when(rev_month %in% c(12, 1, 2) ~ "winter",
+                           rev_month %in% 3:5  ~ "spring",
+                           rev_month %in% 6:8  ~ "summer",
+                           rev_month %in% 9:11 ~ "fall"), 
+    # year-over-year change on that measure
+    kwh_last_year  = lag(kwh_per_bldg_per_day, 12),
+    yoy_pct_change = (kwh_per_bldg_per_day - kwh_last_year) / kwh_last_year * 100)%>%
+  ungroup()
+
+
+#CHECKS FOR DUPLICATES
+dataset1_2sub %>% count(umis_bill_id) %>% count(n, name = "n_bill_ids")
+
+#checking building rows per month 
+dataset1_2sub %>%
+  count(building_id, revenue_month) %>%
+  count(n, name = "n_building_months")
+
+#should be none
+dup_check <- dataset1_2sub %>%
+  group_by(building_id, meter_number, revenue_month) %>%
+  filter(n() > 1) %>%
+  arrange(building_id, meter_number, revenue_month)
+
+dup_check %>%
+  select(building_id, meter_number, revenue_month, umis_bill_id,
+         service_start_date, service_end_date, number_days, estimated,
+         consumption_kwh, other_charges) %>%
+  arrange(building_id, meter_number, revenue_month, umis_bill_id)
+
+```
+
+#### Run analysis 
+
+Compare electricity consumption between NYC boroughs and see how electricity use changes over time.
+
+table:
+
+```{r}
+annual <- dataset1_3sub %>%
+  filter(rev_year <= 2025, borough != "NON DEVELOPMENT FACILITY") %>%                # 2025 is a partial year (through Sep)
+  group_by(borough, rev_year) %>%
+  summarize(avg_kwh = mean(kwh_per_bldg_per_day, na.rm = TRUE), .groups = "drop")
+
+
+#create table
+annual_wide <- annual %>%
+  select(rev_year, borough, avg_kwh)%>% 
+  pivot_wider(names_from = c(borough), values_from = avg_kwh)
+
+# display in quarto
+kable(annual_wide, 
+      col.names = c("Year", "Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"),
+      caption = "Annual Average Daily Electricity Use (kWh) per Building, 2010 - 2025") 
+
+```
+
+graph:
+
+```{r}
+
+
+ggplot(annual, aes(rev_year, avg_kwh, color = borough)) +
+  geom_line(linewidth = 0.9) + geom_point() +
+  scale_y_continuous(labels = comma) +
+  labs(title = "Annual Average Daily Electricity Use per Building 2010 - 2025",
+       x = "Year", y = "kWh per building per day", color = "Borough") +
+  theme_minimal()
+
+```
+
+#### Summary 
+
+Overall we see that yearly average energy consumption (KWh per building/day) is different by borough. Notably in Staten Island it has increased from under 1000 KWh in 2010 to almost 3000 in 2025. In Queens it has steedily decreased from approximately 2750 in 2010 to 1450 in 2025. in Brooklyn, KWh has stayed low until 2023 and then spiked up above 1000.
+
+### Dataset 2
+
+I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics. 
+
+#### Data cleaning 
+
+```{r}
+
+#clean headers 
+dataset2_sub <- dataset2 %>% clean_names()
+
+  
+#transform the dataset from wide to long to see all dates in one column 
+dataset2_long <- dataset2_sub %>%
+  pivot_longer(
+    cols = !clinic,
+    names_to = "month",
+    values_to = "count")%>% 
+  #edit month to date variables and add percents 
+ mutate(
+   #month_num = match(str_to_title(str_sub(month, 1, 3)), month.abb), 
+   month = factor(str_to_title(str_sub(month, 1, 3)), levels = month.abb), 
+   totals = sum(count), .by= clinic, 
+   pct_total = round((count / totals) *100, 1))
+
+
+
+
+```
+
+#### Run analysis 
+
+Table:
+
+```{r}
+
+#display work with  this 
+dataset2_long|> 
+  select(clinic, month, pct_total)%>% 
+  kable(col.names = c("clinic", "month", "pct_total")) 
+
+
+#create table
+dataset2_2long <- dataset2_long %>%
+  select(clinic, month, pct_total)%>% 
+  pivot_wider(names_from = c(clinic), values_from = pct_total)
+  
+# display in quarto
+kable(dataset2_2long, caption = "Monthly Percent of Patient Visit Volume, by Clinic") 
+
+
+```
+
+Graph:
+
+```{r}
+
+
+ggplot(dataset2_long, aes(month, pct_total, color = clinic, group = clinic)) +
+  geom_line(linewidth = 0.9) + geom_point() +
+  labs(title = "Monthly Patient Visit Volume by Clinic in 2025",
+       x = "Month", y = "Percent of clinic's yearly total", color = "Clinic") +
+  theme_minimal()
+
+```
+
+#### Summary 
+
+At all clinics, patient visits saw an upward trend from 7% to 10% by the end of the year, with a slight dip in February. Harbor Community Health Center saw the highest volume of patient visits from March to July then switched to the lowest visit percentage from September to December.
+
+### Dataset 3
+
+fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
+
+Analysis request: The whole idea is to analyze and study the behavioral patterns of the averages prices across the months and Years and serve as a real estate analyst to advice potential customers on the most expensive areas in NewYork, what people can afford based on salary and when is the best time to move to a borough when the prices drop (based on historicals)
+
+#### Data cleaning 
+
+```{r}
+
+#clean headers 
+dataset3_sub <- dataset3 %>% clean_names()
+
+#weird formatting split the dataset into two parts to fix 
+first_part  <- dataset3_sub %>% slice(1:24)
+second_part <- dataset3_sub %>% slice(25:n())
+
+#fix second part 
+second_part_wide <- second_part%>% 
+  select(year, month, bronx, brooklyn) %>%
+  pivot_wider(
+     names_from = bronx, 
+     values_from = brooklyn)
+
+#reclean headers 
+second_part_wide <- second_part_wide%>% clean_names()
+
+#change bronx to numeric in both parts 
+first_part$bronx <- as.numeric(first_part$bronx)
+second_part_wide$bronx <- as.numeric(second_part_wide$bronx)
+
+
+#put back together with first part 
+dataset3_1sub <- bind_rows(first_part, second_part_wide)
+
+#mutating 
+dataset3_2sub <- dataset3_1sub %>%
+  mutate( 
+    month = factor(str_to_title(str_sub(month, 1, 3)), levels = month.abb), 
+    date = make_date(year, month, 1), 
+    year = format(date, "%Y"),
+    date_label = format(date, "%Y-%m"))%>% 
+  select(-c(month, date))
+
+#pivot longer 
+dataset3_3sub <- dataset3_2sub %>%
+  pivot_longer(
+    cols = -c(date_label,year),
+    names_to = "borough",
+    values_to = "price")%>% 
+  # keep one row per borough-month 
+  arrange(borough, date_label, is.na(price)) %>%
+  distinct(borough, date_label, .keep_all = TRUE) %>%
+  #year total by borough 
+  mutate(
+    yr_totals    = sum(price, na.rm = TRUE),
+    yr_pct_total = round(price / yr_totals * 100, 1),
+    .by = c(borough, year)
+  ) %>%
+  # month total
+  mutate(
+    mo_totals    = sum(price, na.rm = TRUE),
+    mo_pct_total = round(price / mo_totals * 100, 1),
+    .by = date_label
+  )%>% 
+  #make date_label back to date 
+  mutate(
+    date_label = ym(date_label)
+  )
+  
+
+```
+
+#### Run analysis 
+
+table:
+
+```{r}
+#create table
+dataset3_sum <- dataset3_3sub %>%
+  summarise(
+    avg_price = round(mean(price), 1), 
+    #avg_mo_pct = round(mean(mo_pct_total),1), 
+    n = sum(!is.na(price)), 
+    .by = c(year, borough))%>% 
+  arrange(year, borough)%>% 
+  select(-n)
+    
+
+# display in quarto
+kable(dataset3_sum, caption = "Monthly Percent of Average Real Estate Prices, by Borough") 
+```
+
+graph:
+
+```{r}
+
+
+ggplot(dataset3_3sub, aes(date_label, mo_pct_total, color = borough, group = borough)) +
+  geom_line(linewidth = 0.9) + geom_point() +
+  scale_x_date(date_breaks = "3 months", date_label = "%Y-%m") +
+  labs(title = "Monthly Percent of Average Real Estate Prices, by Borough",
+       x = "Year-Month", y = "Percent of Average Real Estate Prices", color = "Borough") +
+  theme_minimal()
+```
+
+#### Summary 
+
+The average prices across each NYC borough from 2024-25 stayed relatively the same across time, but there were differences by borough. The most expensive average price was manhattan, followed by brooklyn. The lowest average place was in the bronx.

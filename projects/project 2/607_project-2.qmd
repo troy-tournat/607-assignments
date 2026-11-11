@@ -27,7 +27,10 @@ Instructions here: <https://brightspace.cuny.edu/d2l/le/content/1404182/viewCont
 
 **Data sources: All datasets originated from students in Discussion #5a.**
 
+<<<<<<< HEAD
 *Dataset 1 from student Patricio Romero:* "For this discussion, I selected the Electric Consumption and Cost dataset from NYC Open Data. This dataset contains electrical energy information from New York City Housing Authority (NYCHA) buildings.
+=======
+**Dataset 1 from student** **Patricio Romero**: "For this discussion, I selected the Electric Consumption and Cost dataset from NYC Open Data. This dataset contains electrical energy information from New York City Housing Authority (NYCHA) buildings.
 
 Analysis request: compare electricity consumption between NYC boroughs and see how electricity use changes over time.
 
@@ -35,11 +38,18 @@ Data Source: NYC Open Data – Electric Consumption And Cost (2010–Sep 2025)
 
 Dataset Link: <https://data.cityofnewyork.us/Housing-Development/Electric-Consumption-And-Cost-2010-Sep-2025-/jr24-e7cr>
 
+<<<<<<< HEAD
 *Dataset 2 from student Renee Watson:* "fictional dataset containing monthly patient visits for community health clinics during 2025
 
 Analysis request: I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics."  
 
 *Dataset 3 from student Kingsley Kpoku:* "Fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
+=======
+**Dataset 2 from student Renee Watson:** "fictional dataset containing monthly patient visits for community health clinics during 2025
+
+Analysis request: I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics. I could determine which clinics experienced the largest increases or decreases in patient visits and examine whether there are noticeable monthly patterns in patient volume. A visualization could also be used to compare trends across the clinics."  
+
+**Dataset 3 from student** **Kingsley Kpoku**: Fictional NYC housing prices dataset for the five New York Boroughs .The dataset is on 2024 and 2025.
 
 Analysis request: The whole idea is to analyze and study the behavioral patterns of the averages prices across the months and Years and serve as a real estate analyst to advice potential customers on the most expensive areas in NewYork, what people can afford based on salary and when is the best time to move to a borough when the prices drop (based on historicals)"
 
@@ -57,7 +67,10 @@ Analysis request: For Project 2, I could explore whether longer naps are associa
 
 Citations:
 
+<<<<<<< HEAD
 - Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed November 8, 2026. [Link to chat](https://claude.ai/share/73bc0831-c3a1-4dd2-829f-8d098e838e5c).
+=======
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed November 8, 2026. [Link to chat.](https://claude.ai/share/73bc0831-c3a1-4dd2-829f-8d098e838e5c)
 
 ## Analysis
 
@@ -132,10 +145,14 @@ First, I am deduplicating and dropping NAs to dataset1 so it can be uploaded to 
 
 ```
 
+<<<<<<< HEAD
 Next, load data saved as .csv in github and import into R
 
 ```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
+=======
+Next, load data saved as .csv in github
+>>>>>>> fc13d36bf7dd8935fe1e683457b759ee2342fb62
 
 
 location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
@@ -164,8 +181,13 @@ dataset4 <- read_csv(paste0(location, "dataset4.csv"), show_col_types = FALSE)
 ```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 #| output: false
 
+<<<<<<< HEAD
 #create additional variables that we need for the analysis. 
 dataset1_sub <- dataset1 %>%
+=======
+
+#create additional variables that we need for the analysis. 
+dataset1_1sub <- dataset1_sub %>%
   mutate(
     revenue_month = ym(revenue_month),
     building_id = paste(coalesce(as.character(tds_number), as.character(edp)),
@@ -269,6 +291,7 @@ ggplot(annual_long, aes(rev_year, avg_kwh, color = borough)) +
 
 #### Summary
 
+<<<<<<< HEAD
 Overall we see that yearly average energy consumption (KWh per building/day) is different by borough. Notably Queens has steadily decreased from approximately 2750 in 2010 to 1500 in 2024. in Brooklyn, energy consumption has stayed low until 2023 and then spiked up above 1000 in 2023.
 
 \#
@@ -278,6 +301,14 @@ Overall we see that yearly average energy consumption (KWh per building/day) is 
 ### Dataset 2
 
 #### Data cleaning
+=======
+Overall we see that yearly average energy consumption (KWh per building/day) is different by borough. Notably Queens has steedily decreased from approximately 2750 in 2010 to 1500 in 2025. in Brooklyn, KWh has stayed low until 2023 and then spiked up above 1000 in 2023.
+
+### Dataset 2
+
+I would examine how patient visit volume changes throughout the year and compare these patterns across the five clinics.
+
+#### Data cleaning 
 
 ```{r}
 
@@ -330,8 +361,11 @@ dataset2_table <- dataset2_long %>%
 #| output: true
   
 # display in quarto
+<<<<<<< HEAD
 kable(dataset2_table, 
       caption = "Monthly Percent of Patient Visit Volume, by Clinic") 
+=======
+kable(dataset2_table, caption = "Monthly Percent of Patient Visit Volume, by Clinic") 
 
 
 ```
@@ -359,7 +393,12 @@ At all clinics, patient visits saw an upward trend from 7% to 10% by the end of 
 
 ### Dataset 3
 
+<<<<<<< HEAD
 #### Data cleaning
+=======
+What are the average prices across the months and years in each NYC borough? Is there a best time to move to a borough when the prices drop?
+
+#### Data cleaning 
 
 ```{r}
 #| output: false
@@ -447,9 +486,12 @@ dataset3_sum <- dataset3_long %>%
     
 
 # display in quarto
+<<<<<<< HEAD
 kable(dataset3_sum, 
       col.names = c("Year", "Borough", "Avg Price"),
       caption = "Yearly Average Real Estate Prices, by Borough") 
+=======
+kable(dataset3_sum, caption = "Yearly Average Real Estate Prices, by Borough") 
 ```
 
 ##### **Graph**:

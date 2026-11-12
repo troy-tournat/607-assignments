@@ -1,0 +1,38 @@
+---
+title: "Class 607, Project 1 APPROACH "
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format:
+  html:
+    theme: cosmo
+    df-print: paged
+    code-fold: false
+    toc: true
+    code-block-bg: true
+    code-block-border-left: "lightblue"
+    embed-resources: true
+    fontsize: 1.05em
+    linestretch: 2
+editor_options: 
+  chunk_output_type: inline
+---
+
+Instructions here: <https://brightspace.cuny.edu/content/enforced/1404182-SPS01_DATA_607_1269_1_56662/Project1.pdf?ou=1404182>
+
+------------------------------------------------------------------------
+
+## Introduction
+
+<!-- 2-3 sentences describing your chosen article, with a link -->
+
+**Data sources:** The following data is a .txt file of chess tournament results provided to us.
+
+**Tackling the problem:** First, I need to figure out the best way to import the .txt file so I can begin cleaning the data. The file has a clear visual structure, with dashes separating rows and `|` separating columns, but I don’t think that structure will translate well into RStudio, so I’ll need to rely on a lot of base R shorthand. I’ll likely use an LLM to help with the shorthand and reformatting. I also expect to need a loop or `group_by()` to calculate each player’s average opponent pre-rating.
+
+**Anticipated data challenges:** The biggest challenge might end up being the tedious rebuilding a row and column data structure in order to extract the needed columns.
+
+## Analysis
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, message = FALSE, warning = FALSE)
+```

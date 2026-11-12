@@ -59,6 +59,10 @@ Citations:
 
 - Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed November 8, 2026. [Link to chat](https://claude.ai/share/73bc0831-c3a1-4dd2-829f-8d098e838e5c).
 
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, message = FALSE, warning = FALSE)
+```
+
 ## Analysis
 
 <!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
@@ -618,3 +622,9 @@ Over the course of the year, the two measures moved in opposite directions. Earl
 \#
 
 \#
+
+## Conclusion 
+
+<!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+Each dataset had its own challenges and learning curve, along with the work of doing enough to answer each analysis question. The most challenging was dataset1, which turned out not to be wide at all. I had never worked with energy data before, so I needed to create many new variables to answer the analysis questions. Surprisingly, the other difficult one was dataset4, where I worked with time data to see whether the length of a nap was associated with the length of time spent awake. An easy way to extend this work would be to run a significance test to check whether the two variables in dataset4 are actually associated.

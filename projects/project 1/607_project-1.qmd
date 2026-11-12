@@ -1,0 +1,240 @@
+---
+title: "Class 607, Project 1: Chess Data from .txt to .csv"
+author: "Troy Tournat"
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format:
+  html:
+    theme: cosmo
+    df-print: paged
+    code-fold: false
+    toc: true
+    code-block-bg: true
+    code-block-border-left: "lightblue"
+    embed-resources: true
+    fontsize: 1.05em
+    linestretch: 2
+editor_options: 
+  chunk_output_type: inline
+---
+
+Instructions here: <https://brightspace.cuny.edu/content/enforced/1404182-SPS01_DATA_607_1269_1_56662/Project1.pdf?ou=1404182>
+
+------------------------------------------------------------------------
+
+## Introduction
+
+<!-- 2-3 sentences describing your chosen article, with a link -->
+
+**Data sources:** The following data is a .txt file of chess tournament results provided to us.
+
+**Tackling the problem:** First, I need to figure out the best way to import the .txt file so I can begin cleaning the data. The file has a clear visual structure, with dashes separating rows and `|` separating columns, but I don’t think that structure will translate well into RStudio, so I’ll need to rely on a lot of base R shorthand. I’ll likely use an LLM to help with the shorthand and reformatting. I also expect to need a loop or `group_by()` to calculate each player’s average opponent pre-rating.
+
+**Anticipated data challenges:** The biggest challenge might end up being the tedious rebuilding a row and column data structure in order to extract the needed columns.
+
+Citations:
+
+- Anthropic. (2025). Claude Opus 4.5 \[Large language model\]. (<https://claude.ai/)> Accessed November 8, 2026. [Link to chat](https://claude.ai/share/42f13dcf-bd79-4c36-bb46-fc5d6e30e20c).
+
+## Analysis
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, message = FALSE, warning = FALSE)
+```
+
+<!--Your analysis (additional graphics/tables welcome but not required). Provide comments in text sections that document your workflow. -->
+
+### Load Packages
+
+```{r include=TRUE, warning=FALSE, message=FALSE}
+
+
+#Install packages needed 
+pacman::p_load(
+  # Package Install and Management
+  pacman,           # package install/load
+  janitor,          #clean up data names 
+  
+  # Project and File Management
+  readr,            # import data
+  httr,             #github passkey 
+  usethis,          #r environment
+  RPostgres,        #SQL 
+  DBI,              #SQL 
+  jsonlite,         #working with json
+  rvest,           #html files
+  rstuioapi,        #api
+  knitr,            #displaying data in quarto
+  
+  # General Data Management
+  tidyverse,        # work with dates
+  scales,           # ggplot 
+  gmodels,          # freq tables SAS 
+  skimr, 
+  hms,              # recommended for dataset 4 
+  patchwork        #data visualization, side by side 
+
+)
+
+```
+
+\#
+
+\#
+
+### Load data
+
+```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
+
+
+location <- "~/Desktop/CUNY/607-assignments/projects/project 1/"
+
+#importing txt file
+#restructure by dropping the dashed - and verticle |  lines that separates the information 
+
+#import using readr 
+vector <- read_lines(paste0(location, "tournamentinfo.txt"))
+
+```
+
+\#
+
+\#
+
+### Initial data clean up
+
+```{r}
+
+#becomes vector, use str_subset and shorthand
+body <- vector |> str_subset("^\\s*-+\\s*$", negate = TRUE) |> #looking for multiple hyphens ----. use negate = true because str_subset looks only for the sequences, so this says to leave ---- out. 
+  tail(-2) #takes out header 
+
+
+#using base r to separate each row into two separate rows
+l1 <- body[seq(1, length(body), by = 2)] #by = 2 so every other line 
+head(l1)
+l2<- body[seq(2, length(body), by = 2)]
+head(l2)
+
+
+#then take out | and put into a dataframe 
+p1<-read_delim(I(l1), delim = "|", col_names = FALSE,
+                 col_types = cols(.default = col_character()),
+                 trim_ws = TRUE) |>
+  select(1:10) |> #there are 10 columns 
+  set_names(c("pair", "player", "total_pts", str_c("round", 1:7)))
+
+p1 <- p1|>  # put the labels back
+  mutate(pair = p1$pair) #matches p2 to p1 number 
+head(p1)
+
+#separating win/loss from opponent in round columns 
+p1 <- p1 |>
+  mutate(across(
+    starts_with("round"),
+    list(wlt      = ~ str_sub(.x, 1, 1),
+         opponent = ~ parse_number(.x)),
+    .names = "{.col}_{.fn}"
+  ), .keep = "unused") |>
+  relocate(pair, player, total_pts)
+head(p1)
+
+
+#move on to the second rows 
+p2 <- read_delim(I(l2), delim = "|", col_names = FALSE,
+                 col_types = cols(.default = col_character()),
+                 trim_ws = TRUE) |>
+  select(1:3) |>
+  set_names(c("state", "rating_info", "n_games")) 
+
+p2 <- p2 |> mutate(pair = p1$pair) 
+head(p2)
+
+#more work with separating columns 
+p2 <- p2 |>
+  separate_wider_regex(
+    rating_info,
+    patterns = c(
+      uscf_id     = "\\d+","\\s*/\\s*R:\\s*",
+      pre_rating  = "\\d+", "[^>]*->\\s*",
+      post_rating = "\\d+", ".*")
+  ) |>
+  mutate(across(c(pre_rating, post_rating), as.integer), 
+         n_games = parse_number(n_games), .keep = "unused") #take out n: 
+head(p2)
+
+
+#merge datasets by pair 
+players <- p1 |> left_join(p2, by = "pair") 
+head(players)
+
+```
+
+\#
+
+\#
+
+### Pivot to find averages
+
+```{r}
+#get average pre score of opponents 
+
+#long data and get every opponent pre rating 
+players_long <- players |>
+ select(pair, pre_rating, ends_with("_opponent")) |>
+ pivot_longer(-c(pair,pre_rating), names_to = "round", values_to = "opponent")|>
+ #mutate(opponent = as.integer(opponent)) |>  
+ left_join(
+  select(players, opponent = pair, opp_pre_rating = pre_rating) |> #creates a lookup table where its just the pair and pre_rating. but it relabels them 
+ mutate(opponent = as.integer(opponent)), by = "opponent") #make sure opponent is compatible
+head(players_long)
+
+
+# group by and average 
+avg_opp <- players_long |> 
+  group_by(pair)|>
+  summarise(avg_opp_rating = round(mean(opp_pre_rating, na.rm = TRUE)), .groups = "drop")   #divides by the number of games actually played, not 7
+head(avg_opp)
+
+```
+
+\#
+
+\#
+
+### Add averages to main data frame, select columns
+
+Player’s Name, Player’s State, Total Number of Points, Player’s Pre-Rating, and Average Pre Chess Rating of Opponent
+
+```{r}
+#re-add average column to main df and keep only what need 
+
+
+players_avg <- players|> left_join(avg_opp, by = "pair")|> 
+  select(player, state, total_pts, pre_rating, avg_opp_rating)
+
+
+kable(players_avg,
+      col.names = c("Player's Name", "Player's State", "Total Number of Points", "Player’s Pre-Rating", "Avg Pre Chess Rating of Opponent"), 
+      caption = "Chess Tournament Results, by each player")
+
+```
+
+\#
+
+\#
+
+### Export .csv file 
+
+```{r}
+
+write_csv(players_avg, file.path(location, paste0("tournamentinfo_cleaned.csv")))
+
+```
+
+## Conclusion
+
+<!--Findings and recommendations; ideas to extend, verify, or update the work -->
+
+Overall, this project was not as difficult as I initially thought it would be. It was helpful to have done this toward the end of the class, after the tidyverse vignette and Project 2, when I already knew to use shorthand and `pivot_longer()`. I also found that using an LLM can be helpful for restructuring code, especially when shorthand was needed.
+
+I have seen a lot of complex data cleaning, such as extracting data from PDF files, done in Python, and I would be interested in extending this work to answer two questions: a) could I extract the needed data if I only had a PDF file, and b) how would I use Python to do it? Overall, this was an interesting and useful project for handling messy text data in the future.

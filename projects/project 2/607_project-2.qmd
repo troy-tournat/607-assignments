@@ -142,8 +142,8 @@ Next, load data saved as .csv in github and import into R
 
 
 
-location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
-
+#location <- "~/Desktop/CUNY/607-assignments/projects/project 2/"
+location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/project%202/"
 
 #Dataset 1: 
 dataset1 <- read_csv(paste0(location, "dataset1_sub.csv"), show_col_types = FALSE)
@@ -487,7 +487,7 @@ The average prices across each NYC borough from 2024-25 stayed relatively the sa
 dataset4_sub <- dataset4 %>% clean_names()
 
 #transform the dataset from wide to long to see all dates in one column 
-dataset4_long <- dataset4_sub %>%
+dataset4_long1 <- dataset4_sub %>%
   pivot_longer(
     cols = matches("^week_\\d+$"), 
     names_to = "week",
@@ -503,7 +503,7 @@ dataset4_long <- dataset4_sub %>%
 
 
 #add and edit time variables, determine wake time and sleep time. Package recommendation was hms for time mutations
-dataset4_long <- dataset4_long %>%
+dataset4_long <- dataset4_long1 %>%
   mutate(
     # "No nap" becomes NA
     nap_start = na_if(nap_start, "No nap"),
@@ -611,19 +611,42 @@ graph_combo|>
   theme(legend.position = "bottom")
 
 
+
 ```
 
+
+##### **Correlation analysis**:   
+
+```{r}
+
+
+# Spearman is a good check if you don't want to assume linearity/normality
+cor.test(dataset4_average$nap_centered, dataset4_average$awake_centered, method = "spearman")
+
+# Visualize
+plot(dataset4_average$nap_centered, dataset4_average$awake_centered,
+     xlab = "Avg nap (hrs)", ylab = "Avg awake after nap (hrs)")
+
+# Visualize
+plot(dataset4_average$avg_nap_hrs, dataset4_average$avg_awake_hrs,
+     xlab = "Avg nap (hrs)", ylab = "Avg awake after nap (hrs)")
+
+
+  
+```
 #### **Summary**
+
+With a correlation of -51% this was a moderate inverse relationship, so as nap length increased, awake time decreased.This was also significant (p< 0.001) negative correlation. 
 
 Over the year, the toddler napped an average of 1.72 hours per day and stayed awake for an average of 4.82 hours between the end of the nap and bedtime. To compare weeks, I standardized both measures as z-scores centered at 0 on these yearly averages, so values above or below 0 mean a week was above or below 1.72 or 4.82 hours.
 
-Over the course of the year, the two measures moved in opposite directions. Early in the year, weekly nap time was above the yearly average and awake time was below it. By the end of the year, nap time was below average and awake time was above it. From week to week, however, the relationship was not consistent. In some weeks, nap time and awake time were both above or both below average. Without a statistical test, it is hard to say whether the two are truly correlated.
+Over the course of the year, the two measures moved in opposite directions. Early in the year, weekly nap time was above the yearly average and awake time was below it. By the end of the year, nap time was below average and awake time was above it. From week to week, however, the relationship was not consistent. In some weeks, nap time and awake time were both above or both below average. 
 
 \#
 
 \#
 
-## Conclusion 
+## Conclusion
 
 <!--Findings and recommendations; ideas to extend, verify, or update the work -->
 

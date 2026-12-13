@@ -26,13 +26,10 @@ lubridate helps solve the issues that often occur when an R user works with date
 Additional tidyverse functions used in this vignette are: readr, dyplr, tidyr, ggplot2
 
 ```{r, include=FALSE, warning=FALSE, message=FALSE}
-#working directory 
-#setwd("~/Desktop/CUNY/607-assignments")
-
 
 #locations 
-#input_location <- "~/Downloads/"
-location <- "~/Desktop/CUNY/607-assignments/projects/tidyverse/"
+location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/tidyverse/"
+#location_here <- "~/Desktop/CUNY/607-assignments" 
 
 #storing passwords 
 #usethis::edit_r_environ()
@@ -213,7 +210,7 @@ With the cleaned dates, we can easily see that the average first bloom across al
 # when saving file
 date <- lubridate::today()
 
-readr::write_csv(cherry_year_avg_site, file.path(location, paste0("cherry_blossoms_", date, ".csv")))
+#readr::write_csv(cherry_year_avg_site, file.path(location_here, paste0("cherry_blossoms_", date, ".csv")))
 
 ```
 

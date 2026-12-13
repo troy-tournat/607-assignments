@@ -5,19 +5,27 @@ date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
 format:
   html:
     theme: cosmo
-    df-print: paged
-    code-fold: false
     toc: true
+    toc-location: right
+    toc-depth: 3
+    smooth-scroll: true
+    df-print: paged
+    code-overflow: wrap
+    code-copy: true
     code-block-bg: true
     code-block-border-left: "lightblue"
-    embed-resources: true
+    fig-align: center
     fontsize: 1.05em
     linestretch: 1.7
-editor_options: 
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+editor_options:
   chunk_output_type: inline
-editor: 
-  markdown: 
-    wrap: 70
+editor:
+  markdown:
+    wrap: 72
 ---
 
 ```{=html}
@@ -133,8 +141,8 @@ up to grab data.
 ```{r, include=FALSE, warning=FALSE, message=FALSE}
 
 #locations 
-#location <- "~/Desktop/CUNY/607-assignments/projects/final/"
-location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/final/"
+location <- "~/Desktop/CUNY/607-assignments/projects/final/"
+#location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/final/"
 
 
 #passkey for API
@@ -200,8 +208,6 @@ pacman::p_load(
 **Source 1 (API):** HPI Clean Environment Score using an API
 
 ```{r}
-#| eval: false
-#| echo: true
 
 #### Make a request to the endpoint
 # The endpoint returns data needed. The key is NOT written in the URL, so it is
@@ -586,6 +592,9 @@ separately for children and adults. A higher HPI score means more
 favorable conditions, so my hypothesis predicts a **negative**
 correlation.
 
+https://statsandr.com/blog/correlation-coefficient-and-correlation-test-in-r/#combination-of-correlation-coefficients-and-correlation-tests
+
+
 ```{r}
 
 
@@ -742,6 +751,10 @@ located, and whether they cluster in the same places as low Clean
 Environment scores, which a scatterplot cannot show. (I also used the
 `httr2` package for authenticated API requests with a key kept outside
 the code.)
+
+
+API key process: https://carto.com/basemaps/apikey/ 
+
 
 ```{r}
 api_url <- "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
@@ -1058,3 +1071,4 @@ Technical notes for the HPI:
 Correlation tests:
 
 <https://statsandr.com/blog/correlation-coefficient-and-correlation-test-in-r/>
+

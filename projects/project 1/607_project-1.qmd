@@ -85,14 +85,18 @@ pacman::p_load(
 
 ```{r echo=TRUE, paged.print=TRUE, warning=FALSE}
 
+#set up vectors for: 
+#pulling data from repo
+location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/project%201"
 
-location <- "~/Desktop/CUNY/607-assignments/projects/project 1/"
+#writing final csv file
+location_export_clone <- "~/Desktop/CUNY/607-assignments/projects/project 1/"
 
 #importing txt file
 #restructure by dropping the dashed - and verticle |  lines that separates the information 
 
 #import using readr 
-vector <- read_lines(paste0(location, "tournamentinfo.txt"))
+vector <- read_lines(paste0(location, "/tournamentinfo.txt"))
 
 ```
 
@@ -227,7 +231,11 @@ kable(players_avg,
 
 ```{r}
 
-write_csv(players_avg, file.path(location, paste0("tournamentinfo_cleaned.csv")))
+
+write_csv(players_avg, file.path(location_export_clone, paste0("tournamentinfo_cleaned.csv")))
+
+#push to repo
+
 
 ```
 

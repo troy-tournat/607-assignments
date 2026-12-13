@@ -48,31 +48,9 @@ knitr::opts_chunk$set(eval = TRUE, message = FALSE, warning = FALSE)
 ```{r include=TRUE, warning=FALSE, message=FALSE}
 
 
-#Install packages needed 
 pacman::p_load(
-  # Package Install and Management
-  pacman,           # package install/load
-  janitor,          #clean up data names 
-  
-  # Project and File Management
-  readr,            # import data
-  httr,             #github passkey 
-  usethis,          #r environment
-  RPostgres,        #SQL 
-  DBI,              #SQL 
-  jsonlite,         #working with json
-  rvest,           #html files
-  rstuioapi,        #api
-  knitr,            #displaying data in quarto
-  
-  # General Data Management
-  tidyverse,        # work with dates
-  scales,           # ggplot 
-  gmodels,          # freq tables SAS 
-  skimr, 
-  hms,              # recommended for dataset 4 
-  patchwork        #data visualization, side by side 
-
+  tidyverse,  # import/export, wrangling, strings
+  knitr       # tables in Quarto
 )
 
 ```
@@ -89,7 +67,7 @@ pacman::p_load(
 #pulling data from repo
 location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/project%201"
 
-#writing final csv file
+#writing final csv file to project folder on desktop and push to repo
 location_export_clone <- "~/Desktop/CUNY/607-assignments/projects/project 1/"
 
 #importing txt file

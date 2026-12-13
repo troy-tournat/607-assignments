@@ -72,31 +72,12 @@ Load Packages
 ```{r include=TRUE, warning=FALSE, message=FALSE}
 
 
-#Install packages needed 
 pacman::p_load(
-  # Package Install and Management
-  pacman,           # package install/load
-  janitor,          #clean up data names 
-  
-  # Project and File Management
-  readr,            # import data
-  httr,             #github passkey 
-  usethis,          #r environment
-  RPostgres,        #SQL 
-  DBI,              #SQL 
-  jsonlite,         #working with json
-  rvest,           #html files
-  rstuioapi,        #api
-  knitr,            #displaying data in quarto
-  
-  # General Data Management
-  tidyverse,        # work with dates
-  scales,           # ggplot 
-  gmodels,          # freq tables SAS 
-  skimr, 
-  hms,              # recommended for dataset 4 
-  patchwork        #data visualization, side by side 
-
+  tidyverse,  # import, wrangling, dates, strings, plots
+  janitor,    # clean column names
+  knitr,      # tables in Quarto
+  scales,     # axis labels
+  hms         # time of day (Dataset 4)
 )
 
 ```

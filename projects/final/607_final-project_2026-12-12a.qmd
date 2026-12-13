@@ -1,0 +1,1060 @@
+---
+title: "Class 607, Final Project"
+author: "Troy "
+date: "`r paste(format(Sys.time(), '%Y-%m-%d'))`"
+format:
+  html:
+    theme: cosmo
+    df-print: paged
+    code-fold: false
+    toc: true
+    code-block-bg: true
+    code-block-border-left: "lightblue"
+    embed-resources: true
+    fontsize: 1.05em
+    linestretch: 1.7
+editor_options: 
+  chunk_output_type: inline
+editor: 
+  markdown: 
+    wrap: 70
+---
+
+```{=html}
+<!--
+PERSONAL NOTES (not rendered)
+
+Presentation: research question, cool things used, NO CODE (just say "I used
+tidyverse to do data cleaning"), insights from project. See final_presentation.qmd.
+
+LLM: about to provide code, no need to make changes, just want to make sure it runs
+- look into free student account Gemini API
+- look at DataCamp, build agents
+
+
+REQUIREMENTS CHECKLIST (assignment -> where it lives in this file)
+[ x] One focused research question ................ Introduction
+[ ] Why investigate / data sources / plan ........ Introduction
+[ ] At least two data source types ............... Acquire data (API + CSV)
+[ ] At least one meaningful transformation ....... Prepare and transform (group_by/summarise, clean_names, drop_na)
+[ ] Show steps to acquire and prepare ............ Data and workflow
+[ ] At least one statistical analysis ............ Analysis: Spearman + regression
+[ ] Graphic that describes/checks the data ....... Check the data
+[ ] Graphic + statistic supporting conclusions ... Analysis: scatterplot + results table
+[ ] Explain findings / was hypothesis supported .. Analysis: Does the evidence support the hypothesis? + Conclusion
+[ ] Something new ................................ Analysis: Something new (ZIP-code maps with tigris, sf, mapview)
+[ ] Reproducible (Quarto, runs w/o errors, no files only on my computer) ... Reproducibility
+[ ] Cite sources ................................. Sources
+[ ] Presentation (10 min: motivation, RQ, insight, challenge) ... final_presentation.qmd
+-->
+```
+
+----------------------------------------------------------------------
+
+## Introduction
+
+### Research question
+
+Among California zipcodes, is a lower Healthy Places Index (HPI)
+"Clean Environment" score associated with a higher average in asthma
+emergency department visit rates between 2018-2023, and is this
+association stronger for children under 18 than for adults?
+
+**Hypothesis:** ZIP codes with lower Clean Environment scores will
+have higher asthma emergency department (ED) visit rates, and the
+association will be stronger for children than for adults.
+
+- **Independent/ Predictor variable:** the included zip code's Clean
+  Environment score
+
+- **Dependent /Outcome variable:** the included zip code's asthma
+  emergency department (ED) visit rate where **age group (children vs.
+  adults) is the moderator**. I predict it changes the *strength* of
+  the relationship between the score and ED visits.
+
+### Why investigate
+
+Asthma ED visits are often preventable with good outpatient care,
+including controller and rescue inhalers, and with cleaner air. If
+places that have worse Clean Environment scores have the highest visit
+rates, that could point to where air quality improvements or other
+health education interventions could help the most. And, comparing
+children and adults can show if this environmental burden hits younger
+people harder, which also matters for any school-based interventions.
+
+### Data sources
+
+1.  Healthy Places Index (HPI), ZIP-code-level Clean Environment score
+    (2021), accessed through the HPI API:
+    <https://api.healthyplacesindex.org/documentation>
+2.  California Department of Public Health, Asthma ED Visit Rates by
+    Zip Code and Age Groups, downloaded as a .csv from the CHHS Open
+    Data Portal:
+    <https://data.chhs.ca.gov/dataset/asthma-emergency-department-visit-rates/resource/d97325c3-8d5b-47e3-b6d5-527ec8fa6da3>
+3.  U.S. Census Bureau ZIP Code Tabulation Area (ZCTA) boundaries,
+    retrieved with the `tigris` package (used for the maps).
+
+### Plan
+
+I will use the HPI API to access ZIP code-level Clean Environment
+scores and download a CSV dataset from CHHS containing age-adjusted
+asthma emergency department (ED) visit rates. I will subset the asthma
+data to 2018–2023 and calculate the average age-adjusted ED visit rate
+for each ZIP code and age group.
+
+For the analysis, I will first examine the relationship between Clean
+Environment scores and asthma ED visit rates among children and adults
+separately using Spearman's rank correlation test. I will then use a
+bootstrap method to assess whether the strength of this relationship
+differs between the two age groups.
+
+Finally, as something new, I will demonstrate an interactive mapping
+tool that I discovered through Claude and developed with its
+assistance. I provided the direction and guidance, while Claude
+generated the code without the use of agents.
+
+## Data and workflow
+
+<!-- Provide comments in text sections that document your workflow. -->
+
+### Acquire data
+
+**Set up API key (not shown in rendering):**
+
+After getting a key, these are the steps I used to get the URL to
+download the JSON file. HPI file:
+<https://api.healthyplacesindex.org/documentation>. Enter API key;
+Indicator group: HPI; Indicator: Clean Environment Domain; Select a
+geography: zip codes; Year: 2021; File format: JSON
+
+For reproducibility I pushed all files to my github repo and it is set
+up to grab data.
+
+```{r, include=FALSE, warning=FALSE, message=FALSE}
+
+#locations 
+#location <- "~/Desktop/CUNY/607-assignments/projects/final/"
+location <- "https://raw.githubusercontent.com/troy-tournat/607-assignments/refs/heads/main/projects/final/"
+
+
+#passkey for API
+hpi_api <- Sys.getenv("hpi_key")
+maps_api <- Sys.getenv("maps_key")
+#storing passwords 
+#usethis::edit_r_environ()   # run once in the console, not in the document
+
+
+```
+
+**Install packages:**
+
+```{r include=TRUE, warning=FALSE, message=FALSE}
+
+
+#Install packages needed 
+pacman::p_load(
+  # Package Install and Management
+  pacman,           # package install/load
+  janitor,          #clean up data names 
+  
+  # Project and File Management
+  readr,            # import data
+  httr,             #github passkey 
+  usethis,          #r environment
+  RPostgres,        #SQL 
+  DBI,              #SQL 
+  jsonlite,         #working with json
+  rvest,           #html files
+  rstudioapi,       #api  (was "rstuioapi", typo fixed)
+  knitr,            #displaying data in quarto
+  
+  # General Data Management
+  dplyr,            # data management
+  tidyr,            # data management
+  skimr,            # data management 
+  lubridate,        # work with dates
+  zoo,              # work with dates
+  tidyverse,        # work with dates
+  scales,           # ggplot 
+  gmodels,          # freq tables SAS 
+  patchwork,        #data visualization, side by side 
+  
+  #API Specific
+  tibble, 
+  httr2, 
+  RSQLite,
+  
+  # added for analysis and mapping
+  broom,            # tidy model output
+  sf,               # spatial data
+  tigris,           # ZCTA boundaries
+  mapview,           # interactive map
+  leaflet, 
+  leaflet.extras
+)
+
+
+
+```
+
+**Source 1 (API):** HPI Clean Environment Score using an API
+
+```{r}
+#| eval: false
+#| echo: true
+
+#### Make a request to the endpoint
+# The endpoint returns data needed. The key is NOT written in the URL, so it is
+# not exposed in the rendered document or saved in the data.
+api_url <- "https://api.healthyplacesindex.org/api/hpi?geography=zips&year=2021&indicator=clean_enviro&format=json"
+
+# request() starts an HTTP request with the API URL.
+req <- request(api_url) |> 
+  req_url_query(key = hpi_api)
+# req_headers() adds information the server expects from our client.
+
+# req_dry_run() previews the request without sending it.
+# (Output may show the key, so remove this line before sharing/knitting publicly.)
+# req_dry_run(req)
+
+# req_perform() sends the request and keeps the server response.
+resp <- req |> req_perform()
+
+# Confirm that the server accepted the request.
+resp_status(resp) #200
+resp_status_desc(resp)
+resp_content_type(resp)
+
+#### Parse the JSON response Clean Environment Score 
+## Read the JSON body 
+# Parse the JSON response into an R list.
+pop_json <- resp |>
+  resp_body_json(simplifyVector = TRUE)
+
+# Inspect the top-level fields before extracting data.
+names(pop_json)
+
+#### Transform the result into a clean **R data frame**, dropped nested, and add retrieval time 
+
+#An API can change between requests. Save the retrieval time and source URL with the values you used.
+# Use UTC so each timestamp has one unambiguous time zone.
+retrieved_at <- format(Sys.time())
+
+hpi_clean_enviro <- pop_json |>
+  mutate(
+    retrieved_at = retrieved_at,
+    request_url = api_url,
+    .before = 1)
+
+
+
+#save file to github
+#write.csv(hpi_clean_enviro, file = paste0(location,"/hpi_clean_enviro.csv"), row .names = FALSE)
+
+```
+
+As a back up, run this code to get data with out API:
+
+```{r}
+
+#hpi_clean_enviro <- read_csv(paste0(location, "hpi_clean_enviro.csv"), show_col_types = FALSE)%>%
+ # mutate(name = as.character(name)) 
+  
+
+```
+
+**Source 2 (CSV):** loading asthma hospital data
+
+```{r}
+
+#Asthma data 
+asth_hosp <- read_csv(paste0(location, "asthma_hospital_data_full.csv"), show_col_types = FALSE)
+
+
+```
+
+### Prepare and transform
+
+**Initial data cleaning:** I performed initial data cleaning on both
+datasets.
+
+For the asthma ED visit data, I used `group_by()` and `summarise()` to
+calculate the average annual age-adjusted asthma ED visit rate from
+2018–2023 for each ZIP code and age group.
+
+I chose this timeframe because the asthma data are only available
+through 2023, while the Clean Environment scores are from 2021.
+Averaging across multiple years may also help account for annual
+variability, including potential impacts from COVID-19.
+
+To improve the reliability of the averages, I only retained ZIP code
+and age group combinations for which the average was based on at least
+three years of annual data.
+
+Finally, I merged the asthma ED visit data with the Clean Environment
+scores by ZIP code.
+
+```{r}
+
+hpi_clean_enviro_1 <- hpi_clean_enviro%>% 
+  clean_names()%>% 
+  select(-geoid, -numerator, -denominator, -se)%>% 
+  rename(
+    zip_code = name, 
+    hpi_value = value, 
+    hpi_percentile = percentile
+  )%>% 
+  drop_na()
+
+
+asth_hosp1 <- asth_hosp %>%
+  clean_names() %>%
+  filter(year %in% 2018:2023) %>%  #before and after COVID 
+  group_by(age_group, zip_code, county) %>%
+  summarise(
+    n_years      = sum(!is.na(age_adjusted_rate_of_asthma_ed_v)),  #number of years (out of 3, 2018-2023) with a rate for this ZIP and age group
+    avg_adj_rate = round(mean(age_adjusted_rate_of_asthma_ed_v, na.rm = TRUE), 1), #main var 
+    avg_n        = round(mean(number_of_asthma_ed_visits, na.rm = TRUE), 1), #dq check 
+    .groups = "drop")%>%
+  filter(n_years >2)%>%
+  arrange(age_group, zip_code)
+
+#DQ checks:
+#Should only get 3+
+summary(asth_hosp1$n_years)
+
+#Rows removed by data cleaning: 
+exc_asth_hosp <- nrow(asth_hosp) - nrow(asth_hosp1) 
+exc_hpi_env <- nrow(hpi_clean_enviro) - nrow(hpi_clean_enviro_1) 
+  
+```
+
+In total I excluded `r exc_asth_hosp` observations from the asthma
+hospitalization data, and `r exc_hpi_env` observations from the HPI
+Clean Environment data frame.
+
+**Combine Data:**
+
+I combined the two cleaned datasets by zip code using `inner_join()`,
+retaining only zip codes present in both datasets. Finally, I checked
+the number of matched zip codes for each age group to assess the
+resulting sample size.
+
+```{r}
+
+
+analysis_data <- asth_hosp1 %>%
+  mutate(zip_code = as.character(zip_code)) %>%
+  inner_join(hpi_clean_enviro_1, by = "zip_code") 
+
+```
+
+### Check variables and final dataset
+
+Look at Summary stats, create boxplot, and QA checks
+
+**Boxplot:** Create boxplots for Asthma ED rate averages for Children
+and Adults and HPI Environment score. Goal is to examine the summary
+statistics for each variable in detail, see what the distribution
+looks like.
+
+Set up data for box plot visualization and summary
+
+```{r}
+# ---- Settings (change if needed) ----
+min_years  <- 3      # years of data expected per ZIP
+
+# ---- 1. Recombine data so there is one row per ZIP per measure (hpi score, ED rate child, ED rate adult 
+box_data <- bind_rows(
+  analysis_data %>%
+    transmute(zip_code, measure = paste("ED rate:", age_group),
+              value = avg_adj_rate, population, avg_n, n_years),
+  analysis_data %>%
+    distinct(zip_code, hpi_value, population) %>%           # HPI counted once per ZIP
+    transmute(zip_code, measure = "HPI Clean Environment score",
+              value = hpi_value, population, avg_n = NA_real_, n_years = NA_real_)
+) %>%
+  mutate(measure = factor(measure,
+                          levels = c("ED rate: Child", "ED rate: Adult",
+                                     "HPI Clean Environment score")))
+
+# ---- 2. Boxplot statistics ----
+box_summary <- box_data %>%
+  group_by(measure) %>%
+  summarise(
+    n_zips            = n(),
+    mean              = mean(value, na.rm = TRUE),
+    sd                = sd(value, na.rm = TRUE),
+    min               = min(value, na.rm = TRUE),
+    q1                = quantile(value, 0.25, na.rm = TRUE),
+    median            = median(value, na.rm = TRUE),
+    q3                = quantile(value, 0.75, na.rm = TRUE),
+    max               = max(value, na.rm = TRUE),
+    lower_fence       = q1 - 1.5 * (q3 - q1),
+    upper_fence       = q3 + 1.5 * (q3 - q1),
+    lower_whisker     = min(value[value >= lower_fence], na.rm = TRUE),
+    upper_whisker     = max(value[value <= upper_fence], na.rm = TRUE),
+    n_outliers        = sum(value < lower_fence | value > upper_fence, na.rm = TRUE),
+    pct_outliers      = round(100 * n_outliers / n_zips, 1),
+    median_pop        = median(population, na.rm = TRUE),
+    median_avg_n      = median(avg_n, na.rm = TRUE),
+    n_below_min_years = sum(n_years < min_years, na.rm = TRUE),
+    .groups = "drop"
+  )%>% 
+  mutate(across(where(is.numeric), ~ round(.x, 1)))
+
+```
+
+Create the boxplot visualization
+
+```{r}
+#take the summary and only include a few variables 
+box_labels <- box_summary %>%
+  select(measure, min, q1, median, q3, max) %>%
+  pivot_longer(-measure, names_to = "stat", values_to = "value")%>%
+  mutate(label = round(value, 1))  
+
+# One palette, used for both boxes and labels
+pal <- c("ED rate: Child"                = "steelblue",
+         "ED rate: Adult"                = "darkorange",
+         "HPI Clean Environment score"   = "darkseagreen")
+
+ggplot(box_data, aes(x = "", y = value, fill = measure)) +
+  geom_boxplot(outlier.color = "firebrick", outlier.alpha = 0.6, width = 0.5,
+               show.legend = FALSE) +
+  geom_text(data = box_labels,
+            aes(x = "", y = value, label = label, color = measure),
+            inherit.aes = FALSE, nudge_x = -0.5, hjust = 0, size = 2.5,
+            show.legend = FALSE) +
+  facet_wrap(~ measure, scales = "free_y", nrow = 1) +
+  scale_fill_manual(values = pal) +
+  scale_color_manual(values = pal) +
+  scale_x_discrete(expand = expansion(add = c(0.6, 1))) +   # room for the labels
+  labs(title = "Distributions and outliers across California ZIP codes",
+       subtitle = "Red points are outliers (beyond 1.5 x IQR); labels show min, q1, median, q3, and max",
+       x = NULL, y = NULL) +
+  theme_minimal()
+
+
+```
+
+Summary table:
+
+```{r}
+
+box_summary %>% knitr::kable(caption = "Summary of ED rates and HPI score by measure")
+
+```
+
+**Interpretation:**
+
+- The ED rates are both right skewed. Childen (0-17)'s age-adjusted ED
+  rate between 2018-2023 ranged from 15.5 to 136.7 per 10,000 people
+  with a median rate of 45.3. Adults(18+)'s age-adjusted ED rate
+  ranged from 4.7 to 241.4 per 10,000 people with a median rate of
+  23.9.
+
+- The HPI Clean Environment Score is already a weighted z-score so we
+  expected it to be centered at 0 with a range from -2.4 (less
+  healthy)to 1.7 (healthiest) (see pg. 49 of technical notes
+  <https://cdn.prod.website-files.com/613a633a3add5db901277f96/698a6af2974888a97963dad6_HPI%203.0%20Technical%20Report%202020%20Geos%20FINAL.pdf>)
+
+- In this subset, we have a range of -1.6 to 1.5 and a median of .1.
+
+Since the ED data is skewed, I will review to see why, and if any
+outliers need to be removed.
+
+Outlier checks:
+
+```{r}
+
+outliers <- box_data %>%
+  left_join(select(box_summary, measure, lower_fence, upper_fence), by = "measure") %>%
+  filter(value < lower_fence | value > upper_fence) %>%
+  select(zip_code, measure, value, population, avg_n, n_years)
+
+outliers %>% count(measure)
+
+```
+
+There are no outliers for the HPI data as expected, and there is 44
+outliers for the ed rate for children, and 53 for adults. Since this
+is skewed data, it is expected will double check why by flagging the
+outliers that have a small population, average visit count, or high
+rate
+
+```{r}
+# ---- Settings (change if needed) ----
+min_pop    <- 1000   # population below this = small ZIP
+min_visits <- 20     # average annual visits below this = low count
+#high_rate  <- 125    # values above this are always flagged
+
+#Outliers that are small-number OR above the high-rate cutoff
+flagged_outliers <- outliers %>%
+  mutate(
+    small_pop  = coalesce(population < min_pop, FALSE),
+    small_n    = coalesce(avg_n < min_visits, FALSE),
+    reason = str_c(
+      if_else(small_pop,  str_c("population < ", format(min_pop, big.mark = ","), "; "), ""),
+      if_else(small_n,    str_c("avg visits < ", min_visits, "; "), "")
+    ) %>% str_remove("; $"))%>%
+  filter(small_pop | small_n ) %>%
+  arrange(measure, desc(value)) %>%
+  select(zip_code, measure, value, population, avg_n, n_years, reason)
+
+flagged_outliers %>% count(measure) %>% arrange(desc(n))
+
+flagged_outliers %>%
+  knitr::kable(caption = "Outlier ZIP codes with small population, low visit counts, or high values")
+
+
+
+```
+
+Interpretation: Eventhough there are some outliers that have small
+average visit rates or smaller populations, none have both which would
+have been a flag to exclude.
+
+Frequency plots: hows how many ZIP codes fall within different asthma
+ED visit rate ranges.
+
+```{r}
+
+library(patchwork)
+
+small_axes <- theme(axis.text = element_text(size = 7),
+                    axis.title = element_text(size = 8))
+
+p1 <- ggplot(analysis_data, aes(avg_adj_rate, fill = age_group)) +
+  geom_histogram(bins = 40, color = "white", show.legend = FALSE) +
+  facet_wrap(~ age_group, scales = "free") +
+  scale_fill_manual(values = c("Child" = "steelblue", "Adult" = "darkorange")) +
+  labs(title = "Asthma ED visit rates across California ZIP codes",
+       subtitle = "Average 2018-2023 age-adjusted rate per 10,000 residents",
+       x = "Age-adjusted ED visits per 10,000", y = NULL) +
+  theme_minimal() + small_axes
+
+p2 <- ggplot(analysis_data %>% distinct(zip_code, hpi_value), aes(hpi_value)) +
+  geom_histogram(bins = 40, fill = "darkseagreen4", color = "white") +
+  labs(title = "HPI Clean Environment score across California ZIP codes",
+       subtitle = "Higher score = cleaner environment",
+       x = "Clean Environment score", y = NULL) +
+  theme_minimal() + small_axes
+
+y_lab <- wrap_elements(grid::textGrob("Frequency (# zip codes)", rot = 90,
+                                      gp = grid::gpar(fontsize = 9)))
+
+(y_lab | (p1 / p2)) + plot_layout(widths = c(1, 30))
+
+```
+
+Interpretation: This frequency chart shows how average 2018–2023
+age-adjusted asthma ED visit rates and HPI Clean Environment scores
+are distributed across California ZIP codes.
+
+Asthma ED visit rates for Adults and Children are right-skewed, though
+they differ in frequency scale, peak location, and spread. Adult rates
+peak around 15–25 ED visits per 10,000 residents with most ZIP codes
+falling between 0 and 50, whereas Child rates peak higher (around
+35–45 per 10,000) with a broader spread.The distribution for HPI Clean
+Environment score appears somewhat bimodal/clustered, with noticeable
+concentrations slightly above -1 (around -0.7) and around 0.3–0.4.
+
+**What the graphics show:**
+<!-- TODO: 2-3 sentences, e.g. skew of the rates (why not log-transform), range of scores, any odd values -->
+
+Because the ED visit rate distributions are skewed and non-normal,
+using a rank-based correlation (Spearman's $\rho$) is appropriate.
+
+not log transforming because not doing regression analysis, and want
+to make srue it's easy to interpret, instead will use a correlation
+test meant for skewed data.
+
+----------------------------------------------------------------------
+
+## Analysis
+
+<!-- REQUIREMENT: a graphic AND a statistical result that support the findings -->
+
+### Correlation test
+
+<!-- REQUIREMENT: at least one statistical analysis -->
+
+Spearman correlation (rank-based, so it is not thrown off by skewed
+rates) between the Clean Environment score and the ED visit rate,
+separately for children and adults. A higher HPI score means more
+favorable conditions, so my hypothesis predicts a **negative**
+correlation.
+
+```{r}
+
+
+cor_results <- analysis_data %>%
+  group_by(age_group) %>%
+  summarise(
+    n_zips = n(),
+    spearman_rho = cor(hpi_value, avg_adj_rate, method = "spearman"),
+    p_value = cor.test(hpi_value, avg_adj_rate,
+                       method = "spearman", exact = FALSE)$p.value,
+    .groups = "drop")
+
+cor_results %>% knitr::kable(digits = 3)
+
+cor_labels <- cor_results %>%
+  mutate(label = str_c("Spearman rho = ", round(spearman_rho, 2), "\n",
+                       if_else(p_value < 0.001, "p < 0.001",
+                               str_c("p = ", round(p_value, 3))), "\n",
+                       "n = ", scales::comma(n_zips)))
+#plot 
+ggplot(analysis_data, aes(x = hpi_value, y = avg_adj_rate, color = age_group)) +
+  geom_point(alpha = 0.25, size = 1, show.legend = FALSE) +
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE,
+              color = "black", linewidth = 0.8) +
+  geom_text(data = cor_labels, aes(label = label),
+            x = Inf, y = Inf, hjust = 1.05, vjust = 1.2,
+            inherit.aes = FALSE, size = 3.5) +
+  facet_wrap(~ age_group, scales = "free_y") +
+  scale_color_manual(values = c("Child" = "steelblue", "Adult" = "darkorange")) +
+  labs(title = "Asthma ED visit rate vs. HPI Clean Environment score",
+       subtitle = "California ZIP codes; Spearman rank correlation by age group",
+       x = "Clean Environment score (higher = cleaner)",
+       y = "Age-adjusted ED visits per 10,000") +
+  theme_minimal()
+
+
+
+```
+
+**Findings:**
+
+- because it's a good sample size, not surprising that p values are
+  significant. Need to pay attention to the rho which indicates for
+  both adults and children there is a slightly negative correlation
+  between clean environment score and ED visit rate.
+
+### Bootstrap
+
+Since I also want to know if the association between clean environment
+score and ED visit rate differs by age group, we can test this using a
+bootstrap method.
+
+The bootstrap methodology works by sampling within the current sample,
+where as you draw from the random sample you are resusing selections.
+helps ensure independence because whatever you select for the first
+doesn't effect the second.
+
+in every bootstrap, some aren't going to be in at all, some in
+multiple times. And the Central Limit Theorem still works.
+
+"because the sample is part of the population, and we keep sampling
+with replacement, the bootstrap distribution will approximate the
+normal distribution" - prof bryer
+
+It's a good way to get estimates for variables other than the mean. I
+learned I can use it for correlations.
+
+- From the literature (https://share.gemini.google/kjKNPHQvXWsJ) we
+  can use the bootstrap methodology to see if there's a difference
+  between ED rates of Children vs Adults.
+
+- Using the code from:
+  https://f-santos.gitlab.io/2020-04-01-comparing-correlation-coefficients.html
+
+First, let's look at the observed correlation difference between Child
+and Adult,which gives the exact sample difference in rank correlation
+across your California ZIP codes. We do see that children show a more
+negative correlation with Clean Environment scores than adults in your
+dataset.
+
+```{r}
+
+wide <- analysis_data %>%
+  select(zip_code, age_group, avg_adj_rate, hpi_value) %>%
+  pivot_wider(names_from = age_group, values_from = avg_adj_rate) %>%
+  drop_na()
+
+# Observed Spearman correlations and difference (Child minus Adult)
+obs_rho_child <- cor(wide$hpi_value, wide$Child, method = "spearman")
+obs_rho_adult <- cor(wide$hpi_value, wide$Adult, method = "spearman")
+obs_diff <- obs_rho_child - obs_rho_adult
+obs_diff
+
+```
+
+The observed correlation difference shows children show a more
+negative correlation with the Clean environment score than adults
+(-0.1). Unfortunately without a confidence interval or hypothesis
+test, I can not say if that difference is larger than what could arise
+from sampling variability across ZIP codes. Let's use the obs_diff
+with the bootstrap 95% confidence interval to directly answers whether
+that difference is statistically distinguishable from zero.
+
+Bootstrap:
+
+```{r}
+## Set some constants:
+set.seed(607)
+B <- 10000 # number of bootstrap replicates
+n <- nrow(wide) # total sample size
+## Initialize an empty vector for bootstrap statistics:
+dstar <- numeric(B)
+
+## Run the bootstrap procedure:
+for (b in 1:B) {
+  indices <- sample(x = 1:n, size = n, replace = TRUE)
+  bootsample <- wide[indices, ]
+  rho1 <- cor(bootsample$hpi_value, bootsample$Child, method = "spearman")
+  rho2 <- cor(bootsample$hpi_value, bootsample$Adult, method = "spearman")
+  dstar[b] <- rho1 - rho2
+}
+
+## Plot histogram and display confidence interval:
+ci <- quantile(dstar, c(0.025, 0.975))
+
+{
+  hist(dstar, main = "Difference in correlation coefficients (child - adult)",
+       xlab = "Difference")
+  abline(v = ci, lty = 2, col = "blue")
+  
+}
+
+
+
+```
+Across California ZIP codes, the observed Spearman correlation between Clean Environment scores and ED visit rates is slightly negative for both groups, with children (rho = `r obs_rho_child`) showing a stronger negative association than adults (rho = `r obs_rho_adult`) , with an observed difference of `r obs_diff` (child - adult).To determine whether this difference reflects a true pattern rather than sampling variability across ZIP codes, we generated a 95% percentile bootstrap confidence interval using 10,000 resamples with replacement. We are 95% confident that the true difference between the child and adult correlation coefficients falls between -0.15 and -0.05. Because this interval excludes the null value of zero, the difference is statistically significant: higher Clean Environment scores are more strongly associated with lower ED visit rates among children than among adults.
+
+
+### Does the evidence support the hypothesis?
+
+Summary of Findings & Hypothesis Evaluation:The results support the hypothesis. Across California ZIP codes between 2018 and 2023, lower HPI Clean Environment scores are significantly associated with higher average age-adjusted asthma ED visit rates for both children and adults. Furthermore, bootstrap resampling confirms that this negative association is significantly stronger among children under 18 ($\rho =$ r round(obs_rho_child, 3)) than among adults ($\rho =$ r round(obs_rho_adult, 3)), with a 95% confidence interval for the difference of [-0.15, -0.05].
+
+
+
+### Something new: mapping results by ZIP code
+
+<!-- REQUIREMENT: at least one technique/tool/feature not covered in class -->
+
+Something new: I used the `tigris` and `sf` packages to download ZIP
+Code Tabulation Area (ZCTA) boundaries from the Census Bureau and join
+them to my data, then drew choropleth maps with `ggplot2` (static) and
+`mapview` (interactive). This shows where high asthma ED rates are
+located, and whether they cluster in the same places as low Clean
+Environment scores, which a scatterplot cannot show. (I also used the
+`httr2` package for authenticated API requests with a key kept outside
+the code.)
+
+```{r}
+api_url <- "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
+
+resp <- request(api_url) |> req_perform()
+resp_status(resp)            # 200
+
+# Keep it as a nested list
+style <- resp |> resp_body_json(simplifyVector = FALSE)
+
+names(style)                 # top-level fields
+names(style$sources)         # where the tiles come from
+length(style$layers)         # how many drawing layers
+
+# A small table of the layers, if you want to look at them
+layer_tbl <- tibble(id   = map_chr(style$layers, "id"),
+                    type = map_chr(style$layers, "type"))
+count(layer_tbl, type)
+
+# Save the raw style plus when/where it came from
+writeLines(resp_body_string(resp), "voyager_style.json")
+style_meta <- list(retrieved_at = format(Sys.time(), tz = "UTC", usetz = TRUE),
+                   request_url  = api_url)
+```
+
+map result
+
+```{r}
+
+options(tigris_use_cache = TRUE)
+
+# 1. ZCTA shapes (downloaded once, saved, then reused)
+if (!file.exists("zcta_ca_snapshot.gpkg")) {
+  zctas(cb = TRUE, year = 2020,
+        starts_with = c("90", "91", "92", "93", "94", "95", "96")) %>%
+    select(zip_code = GEOID20, geometry) %>%
+    st_transform(4326) %>%
+    st_write("zcta_ca_snapshot.gpkg", quiet = TRUE)
+}
+zcta_ca <- st_read("zcta_ca_snapshot.gpkg", quiet = TRUE)
+
+# 2. One row per ZIP (child and adult rates side by side)
+map_wide <- zcta_ca %>%
+  inner_join(
+    analysis_data %>%
+      mutate(zip_code = as.character(zip_code)) %>%
+      select(zip_code, county, population, hpi_value, hpi_percentile,
+             age_group, avg_adj_rate) %>%
+      pivot_wider(names_from = age_group, values_from = avg_adj_rate,
+                  names_prefix = "rate_"),
+    by = "zip_code"
+  ) %>%
+  filter(!is.na(county))
+
+nrow(map_wide) == n_distinct(map_wide$zip_code)    # should be TRUE (one row per ZIP)
+
+# 3. Popup card (everything about the ZIP)
+fmt <- function(x, d = 1) ifelse(is.na(x), "n/a", format(round(x, d), nsmall = d, big.mark = ","))
+
+popup_for <- function(d) paste0(
+  "<b>ZIP ", d$zip_code, "</b> (", d$county, " County)<br>",
+  "Population: ", fmt(d$population, 0), "<br>",
+  "HPI Clean Environment score: ", fmt(d$hpi_value, 2),
+  " (percentile ", fmt(100 * d$hpi_percentile, 0), ")<br>",
+  "Child ED rate (per 10,000): ", fmt(d$rate_Child), "<br>",
+  "Adult ED rate (per 10,000): ", fmt(d$rate_Adult)
+)
+
+# 4. Basemap
+maps_key <- Sys.getenv("maps_key")
+
+add_basemap <- function(m) {
+  if (nzchar(maps_key)) {
+    addTiles(m,
+             urlTemplate = paste0("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=", maps_key),
+             attribution = "&copy; OpenStreetMap contributors &copy; CARTO")
+  } else {
+    addProviderTiles(m, providers$Esri.WorldGrayCanvas)
+  }
+}
+
+# 5. One color scale shared by child and adult, so a single legend works for both
+all_rates   <- c(map_wide$rate_Child, map_wide$rate_Adult)
+rate_breaks <- unique(quantile(all_rates, probs = seq(0, 1, length.out = 8), na.rm = TRUE))
+pal <- colorBin("magma", domain = all_rates, bins = rate_breaks,
+                reverse = TRUE, na.color = "#cccccc")
+
+counties <- sort(unique(map_wide$county))
+ages     <- c("Child", "Adult")
+
+# 6. One polygon layer per age group x county, named like "Child|Alameda"
+zip_map <- leaflet() %>% add_basemap()
+
+for (a in ages) {
+  for (cty in counties) {
+    d <- filter(map_wide, county == cty)
+    zip_map <- zip_map %>%
+      addPolygons(data = d, fillColor = pal(d[[paste0("rate_", a)]]),
+                  fillOpacity = 0.8, color = "white", weight = 0.3,
+                  group = paste(a, cty, sep = "|"),
+                  label = ~zip_code, popup = popup_for(d),
+                  highlightOptions = highlightOptions(weight = 2, color = "black",
+                                                      bringToFront = TRUE))
+  }
+}
+
+# Start on the child layer, all counties
+all_groups <- as.vector(outer(ages, counties, paste, sep = "|"))
+zip_map <- zip_map %>% hideGroup(all_groups[startsWith(all_groups, "Adult|")])
+
+# 7. Single legend (valid for both age groups because the breaks are shared)
+zip_map <- zip_map %>%
+  addLegend(pal = pal, values = all_rates, title = "ED visits<br>per 10,000",
+            position = "bottomright", na.label = "No data")
+
+# 8. Dropdowns
+county_opts <- paste0('<option value="', counties, '">', counties, '</option>', collapse = "")
+
+controls_html <- paste0(
+  '<div style="background:white;padding:10px;border-radius:5px;',
+  'box-shadow:0 1px 5px rgba(0,0,0,.3);font-size:13px;">',
+  '<b>County</b><br>',
+  '<select id="county_select" style="width:180px;margin-bottom:8px;">',
+  '<option value="__all__">All counties</option>', county_opts, '</select><br>',
+  '<b>Show</b><br>',
+  '<select id="age_select" style="width:180px;">',
+  '<option value="Child">Child ED rate</option>',
+  '<option value="Adult">Adult ED rate</option></select></div>')
+
+# Bounding box per county, so the map can zoom to the selection
+get_bounds <- function(d) { b <- st_bbox(d); unname(c(b["ymin"], b["xmin"], b["ymax"], b["xmax"])) }
+bounds_list <- c(
+  list(`__all__` = get_bounds(map_wide)),
+  setNames(lapply(counties, function(cty) get_bounds(filter(map_wide, county == cty))), counties)
+)
+
+zip_map <- zip_map %>%
+  addControl(html = controls_html, position = "topright") %>%
+  htmlwidgets::onRender("
+    function(el, x, bounds) {
+      var map = this;
+      console.log('dropdown script started');
+
+      var ageSel = el.querySelector('#age_select');
+      var ctySel = el.querySelector('#county_select');
+      if (!ageSel || !ctySel) {
+        console.error('dropdowns not found inside the map widget');
+        return;
+      }
+
+      var box = ageSel.parentNode;
+      L.DomEvent.disableClickPropagation(box);
+      L.DomEvent.disableScrollPropagation(box);
+
+      var ages = ['Child', 'Adult'];
+      var counties = Array.from(ctySel.options)
+        .map(function(o) { return o.value; })
+        .filter(function(v) { return v !== '__all__'; });
+
+      function setGroup(g, show) {
+        if (show) { LeafletWidget.methods.showGroup.call(map, g); }
+        else      { LeafletWidget.methods.hideGroup.call(map, g); }
+      }
+
+      function update() {
+        try {
+          var age = ageSel.value, cty = ctySel.value;
+          console.log('selected:', age, cty);
+          ages.forEach(function(a) {
+            counties.forEach(function(c) {
+              setGroup(a + '|' + c, a === age && (cty === '__all__' || c === cty));
+            });
+          });
+          var b = bounds[cty];
+          if (b) { map.fitBounds([[b[0], b[1]], [b[2], b[3]]]); }
+        } catch (e) {
+          console.error('update failed:', e);
+        }
+      }
+
+      ageSel.addEventListener('change', update);
+      ctySel.addEventListener('change', update);
+      console.log('dropdown handlers attached; counties:', counties.length);
+    }", data = bounds_list)
+
+zip_map
+
+```
+
+map2:
+
+```{r}
+# =====================================================================
+# MAP B: bivariate (environment x ED rate), green = best, dark red = worst
+# =====================================================================
+
+# ---- 5. Bivariate palette ----
+# Hue = environment (green = cleanest, red = least clean); darkness = ED rate (darker = higher)
+# Names are "environment third - ED third"; environment 1 = cleanest, 3 = least clean
+pal_bi <- c(
+  "1-1" = "#d9f0d3", "1-2" = "#7bc47f", "1-3" = "#1b7837",   # cleanest: greens
+  "2-1" = "#f2efc2", "2-2" = "#c9c27a", "2-3" = "#7d7a2e",   # middle: olive/yellow
+  "3-1" = "#fcd5cf", "3-2" = "#e0675a", "3-3" = "#9e0d1d"    # least clean: reds
+)
+
+# ---- 6. One bivariate layer (thirds are set within each age group) ----
+add_bi_layer <- function(m, ycol, group) {
+  d <- map_wide %>%
+    mutate(env_burden = -hpi_value,           # flip so high = less clean
+           ed_rate    = .data[[ycol]]) %>%
+    filter(!is.na(ed_rate), !is.na(env_burden)) %>%
+    mutate(bi_class = str_c(ntile(env_burden, 3), "-", ntile(ed_rate, 3)))
+  
+  m %>%
+    addPolygons(data = d, fillColor = unname(pal_bi[d$bi_class]), fillOpacity = 0.85,
+                color = "white", weight = 0.3, group = group,
+                label = ~zip_code, popup = popup_for(d),
+                highlightOptions = highlightOptions(weight = 2, color = "black",
+                                                    bringToFront = TRUE))
+}
+
+# ---- 7. 3 x 3 legend (rows: ED rate high to low; columns: cleanest to least clean) ----
+cells <- expand.grid(x = 1:3, y = 3:1)
+boxes <- paste0('<div style="width:22px;height:22px;background:',
+                pal_bi[paste0(cells$x, "-", cells$y)], ';"></div>', collapse = "")
+
+legend_html <- paste0(
+  '<div style="background:white;padding:8px;border-radius:4px;font-size:11px;">',
+  '<b>ZIP codes in thirds</b><br>',
+  '<div style="display:grid;grid-template-columns:repeat(3,22px);margin:4px 0;">', boxes, '</div>',
+  'Environment: <span style="color:#1b7837;">green</span> = cleanest &rarr; ',
+  '<span style="color:#9e0d1d;">red</span> = least clean<br>',
+  'ED rate: lighter = lower, darker = higher<br>',
+  '<i>Thirds are set within each age group</i></div>')
+
+# ---- 8. Build the map ----
+groups_bi <- c("Child: environment x ED rate", "Adult: environment x ED rate")
+
+bi_map <- leaflet() %>%
+  add_basemap() %>%
+  add_bi_layer("rate_Child", groups_bi[1]) %>%
+  add_bi_layer("rate_Adult", groups_bi[2]) %>%
+  addControl(html = legend_html, position = "bottomright") %>%
+  addLayersControl(baseGroups = groups_bi,
+                   options = layersControlOptions(collapsed = FALSE)) %>%
+  addSearchFeatures(targetGroups = groups_bi,
+                    options = searchFeaturesOptions(propertyName = "label",
+                                                    zoom = 13, openPopup = TRUE)) %>%
+  hideGroup(groups_bi[2])                      # start on the child layer
+
+bi_map
+
+```
+
+----------------------------------------------------------------------
+
+
+### Recommendations
+
+What Was Learned & Public Health Implications:While environmental quality plays a measurable role in asthma morbidity across all ages, children bear a disproportionate respiratory burden in communities with poorer environmental conditions. From a public health perspective, this supports prioritizing targeted environmental remediation—such as reducing localized air pollution—alongside pediatric preventive interventions, including school-based asthma management programs and improved access to controller inhalers in low-HPI ZIP codes.Limitations 
+
+Next Steps:Because this analysis relies on bivariate rank correlations, it does not account for confounding neighborhood factors or estimate the exact rate of change per unit of HPI score. Additionally, ecological analyses at the ZIP-code level cannot establish individual-level causality. As a next step, multivariable linear regression using a log-transformed asthma ED visit rate as the outcome would allow us to quantify exact percentage changes in visit rates while controlling for socioeconomic confounders, such as the HPI Economic and Healthcare Access domain scores.
+
+### Limitations
+
+- Results are area-level (ZIP) associations, not individual risk
+  (ecological fallacy).
+- ED visit rates also reflect access to outpatient care and income,
+  not only the environment.
+- HPI scores reflect conditions around 2021 and are assumed to be
+  stable over 2018-2023.
+- ZIP codes and Census ZCTAs do not match perfectly, so some ZIP codes
+  are blank on the maps; suppressed or unstable rates in small ZIPs
+  were dropped (n = ?).
+- Averaging annual rates treats each year equally.
+
+### Ideas to extend, verify, or update
+
+- Use a regression model, if linear use log(avg_adj_rate)
+- Add the HPI Economic score as a control for income.
+- Use other HPI domains (e.g., Healthcare Access) or air quality data.
+- Update when newer HPI data or asthma years are published.
+
+----------------------------------------------------------------------
+
+## Reproducibility
+
+- Code and data: GitHub repository <!-- TODO: link -->, and the
+  rendered report on RPubs <!-- TODO: link -->.
+- Files needed: `asthma_hospital_data_full.csv` and
+  `hpi_clean_enviro.csv` (saved copy of the API results, retrieved
+  `r format(Sys.Date())`).
+- The HPI API key is stored in `.Renviron` as `hpi_key` and is not
+  included in the repository.
+- The maps API key is stored in `.Renviron` as `maps_key` and is not
+  included in the repository.
+- Individual project; all work by the author. Code used: <!-- TODO:
+  cite class code or any examples you adapted, and say what you
+  added/changed -->
+
+## Sources
+
+- Public Health Alliance of Southern California. Healthy Places Index.
+  <https://www.healthyplacesindex.org/>
+- California Department of Public Health. Asthma Emergency Department
+  Visit Rates (CHHS Open Data Portal).
+  <https://data.chhs.ca.gov/dataset/asthma-emergency-department-visit-rates>
+- U.S. Census Bureau. ZIP Code Tabulation Area boundaries, via the
+  `tigris` R package.
+
+Technical notes for the HPI:
+<https://cdn.prod.website-files.com/613a633a3add5db901277f96/698a6af2974888a97963dad6_HPI%203.0%20Technical%20Report%202020%20Geos%20FINAL.pdf>
+
+Correlation tests:
+
+<https://statsandr.com/blog/correlation-coefficient-and-correlation-test-in-r/>
